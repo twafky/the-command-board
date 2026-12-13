@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Command Board — Personal Dashboard</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Identity Services (Client-side OAuth 2.0 for Calendar & Tasks) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    /* Subtle dot-grid background for the modern bulletin board canvas */
+    .board-bg {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .dark .board-bg {
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+    }
+
+    /* Smooth infinite news ticker marquee */
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      animation: tickerScroll var(--ticker-duration, 55s) linear infinite;
+    }
+    .ticker-container:hover .ticker-track {
+      animation-play-state: paused;
+    }
+
+    /* Smooth card animation when aligning to grid */
+    .card-aligning {
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), top 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased h-screen flex flex-col overflow-hidden select-none">
+
+  <!-- =====================================================================
+       1. TOP UTILITY TOOLBAR
+  ====================================================================== -->
+  <header class="h-14 shrink-0 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 sm:px-4 flex items-center justify-between gap-2 z-40">
+    <!-- Left: Brand -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+        </svg>
+      </div>
+      <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">Command Board</h1>
+    </div>
+
+    <!-- Center/Right: Action Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+      <button id="btnAddNote" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        <span>Note</span>
+      </button>
+
+      <button id="btnAddChecklist" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Checklist</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5 hidden sm:block"></div>
+
+      <button id="btnAlignGrid" title="Align all cards into a clean grid" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="hidden md:inline">Align to Grid</span>
+      </button>
+
+      <button id="btnOpenBackup" title="Export or Import JSON Backup" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        <span class="hidden lg:inline">Backup</span>
+      </button>
+
+      <button id="btnOpenSettings" title="Settings & Google OAuth" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+
+      <button id="btnToggleTheme" title="Toggle Light / Dark Mode" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="iconSun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="iconMoon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      </button>
+
+      <button id="btnToggleSidebar" title="Toggle Widgets Sidebar" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v18M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. LIVE SCROLLING NEWS TICKER
+  ====================================================================== -->
+  <section class="h-10 shrink-0 bg-slate-200/80 dark:bg-slate-900 border-b border-slate-300 dark:border-slate-800 flex items-center z-30">
+    <!-- Left Label -->
+    <div class="h-full px-3 bg-indigo-600 text-white text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 shrink-0">
+      <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+      <span class="hidden sm:inline">Live Feed</span>
+    </div>
+
+    <!-- Scrolling Marquee -->
+    <div class="ticker-container flex-1 overflow-hidden h-full flex items-center relative">
+      <div id="tickerTrack" class="ticker-track items-center gap-6 px-4 text-xs sm:text-sm">
+        <span class="text-slate-500 dark:text-slate-400">Loading headlines...</span>
+      </div>
+    </div>
+
+    <!-- Right "+ Ticker" Button -->
+    <button id="btnOpenTickerModal" class="h-full px-3 bg-slate-300/70 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center gap-1 border-l border-slate-300 dark:border-slate-700 transition cursor-pointer shrink-0">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      <span>Ticker</span>
+    </button>
+  </section>
+
+  <!-- =====================================================================
+       3. MAIN WORKSPACE (FREE-DRAG CANVAS + COLLAPSIBLE SIDEBAR)
+  ====================================================================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Free-Drag Bulletin Board Canvas -->
+    <main id="boardWrapper" class="flex-1 overflow-auto board-bg relative">
+      <div id="boardCanvas" class="relative min-w-full min-h-full" style="min-height: 1200px; min-width: 100%;">
+        <!-- Cards are dynamically rendered here -->
+      </div>
+    </main>
+
+    <!-- Collapsible Right Sidebar -->
+    <aside id="rightSidebar" class="w-80 sm:w-88 lg:w-96 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col overflow-y-auto transition-all duration-200 z-20">
+
+      <!-- Widget 1: Google Calendar & Tasks -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <h2 class="text-sm font-semibold tracking-tight">Google Workspace</h2>
+          </div>
+          <div id="googleActionBtns" class="flex items-center gap-1">
+            <!-- Dynamically populated: Connect / Refresh / Disconnect -->
+          </div>
+        </div>
+
+        <!-- Tabs: Calendar / Tasks -->
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 mb-3">
+          <button id="tabCalendar" class="py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition cursor-pointer">Calendar</button>
+          <button id="tabTasks" class="py-1.5 text-xs font-semibold rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer">Tasks</button>
+        </div>
+
+        <!-- Widget Content -->
+        <div id="googleWidgetBody" class="min-h-[160px] text-xs">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Widget 2: Useful Links -->
+      <div class="p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            <h2 class="text-sm font-semibold tracking-tight">Useful Links</h2>
+          </div>
+          <button id="btnToggleAddLink" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">+ Add Link</button>
+        </div>
+
+        <!-- Add Link Form (Hidden by default) -->
+        <form id="addLinkForm" class="hidden mb-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+          <input id="linkTitleInput" type="text" placeholder="Title (e.g., GitHub)" required class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text" />
+          <input id="linkUrlInput" type="url" placeholder="https://example.com" required class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text" />
+          <input id="linkTagInput" type="text" placeholder="Tag (optional, e.g., Dev, News)" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 select-text" />
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" id="btnCancelAddLink" class="px-2.5 py-1 text-xs rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer">Cancel</button>
+            <button type="submit" class="px-3 py-1 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">Save</button>
+          </div>
+        </form>
+
+        <!-- Links List -->
+        <div id="linksList" class="space-y-1.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: TICKER MANAGER
+  ====================================================================== -->
+  <div id="tickerModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">Manage News Ticker</h3>
+        <button data-close-modal="tickerModal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Active Feeds -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">RSS Feeds</h4>
+            <button id="btnRefreshTicker" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">↻ Refresh Headlines</button>
+          </div>
+          <div id="tickerFeedsList" class="space-y-2"></div>
+        </div>
+
+        <!-- Add Custom RSS Feed -->
+        <form id="addRssForm" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Add Custom RSS Feed</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="rssNameInput" type="text" placeholder="Label (e.g., Verge)" required class="px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+            <input id="rssUrlInput" type="url" placeholder="https://.../rss.xml" required class="sm:col-span-2 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">Add RSS Feed</button>
+          </div>
+        </form>
+
+        <!-- Custom Scrolling Announcements / Reminders -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Custom Ticker Notes</h4>
+          <form id="addCustomTickerForm" class="flex gap-2 mb-2.5">
+            <input id="customTickerText" type="text" placeholder="Add a custom reminder to scroll..." required class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+            <button type="submit" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">Add</button>
+          </form>
+          <div id="customTickerList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: SETTINGS & BACKUP
+  ====================================================================== -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-semibold text-base">Settings & Backup</h3>
+        <button data-close-modal="settingsModal" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Google OAuth Client ID -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Google Calendar & Tasks OAuth</h4>
+            <span id="oauthStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full font-medium"></span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Paste your Google Cloud OAuth 2.0 Client ID below. It is saved privately in your browser's <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code> and never leaves your device.
+          </p>
+          <div class="flex gap-2">
+            <input id="googleClientIdInput" type="text" placeholder="1234567890-abc...apps.googleusercontent.com" class="flex-1 px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 select-text" />
+            <button id="btnSaveClientId" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">Save</button>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- Board Preferences -->
+        <div class="space-y-3">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Board Preferences</h4>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-xs sm:text-sm">Snap cards to 20px grid while dragging</span>
+            <input id="toggleSnapGrid" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- Backup & Restore -->
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Backup & Restore</h4>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Export your notes, checklists, links, and ticker settings as a JSON file to back up or move to another computer.</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnExportJson" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white cursor-pointer">Export JSON Backup</button>
+            <label class="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">
+              Import JSON Backup
+              <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <!-- Danger Zone: Reset Board -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-rose-500">Danger Zone</h4>
+          <div id="resetDefaultBox" class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Clear all local data and restore starter cards.</span>
+            <button id="btnRequestReset" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 cursor-pointer shrink-0">Reset Board</button>
+          </div>
+          <div id="resetConfirmBox" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-rose-600 dark:text-rose-300">Are you sure? This erases your current board.</span>
+            <div class="flex gap-1.5 shrink-0">
+              <button id="btnCancelReset" class="px-2.5 py-1 text-xs rounded-lg bg-slate-200 dark:bg-slate-800 cursor-pointer">Cancel</button>
+              <button id="btnConfirmReset" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-rose-600 text-white cursor-pointer">Yes, Reset</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- =====================================================================
+       APPLICATION JAVASCRIPT
+  ====================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         CONSTANTS & DEFAULT STATE
+      ------------------------------------------------------------------- */
+      const STORAGE_KEY = 'command_board_state_v1';
+
+      const CARD_COLORS = {
+        slate:   { label: 'Slate',   dot: 'bg-slate-400',   card: 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700/80', header: 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700/80' },
+        blue:    { label: 'Blue',    dot: 'bg-blue-500',    card: 'bg-blue-50/90 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800/70', header: 'bg-blue-100/70 dark:bg-blue-900/50 border-blue-200 dark:border-blue-800/70' },
+        emerald: { label: 'Emerald', dot: 'bg-emerald-500', card: 'bg-emerald-50/90 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800/70', header: 'bg-emerald-100/70 dark:bg-emerald-900/50 border-emerald-200 dark:border-emerald-800/70' },
+        amber:   { label: 'Amber',   dot: 'bg-amber-500',   card: 'bg-amber-50/90 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/70', header: 'bg-amber-100/70 dark:bg-amber-900/50 border-amber-200 dark:border-amber-800/70' },
+        rose:    { label: 'Rose',    dot: 'bg-rose-500',    card: 'bg-rose-50/90 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800/70', header: 'bg-rose-100/70 dark:bg-rose-900/50 border-rose-200 dark:border-rose-800/70' },
+        purple:  { label: 'Purple',  dot: 'bg-purple-500',  card: 'bg-purple-50/90 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800/70', header: 'bg-purple-100/70 dark:bg-purple-900/50 border-purple-200 dark:border-purple-800/70' },
+        teal:    { label: 'Teal',    dot: 'bg-teal-500',    card: 'bg-teal-50/90 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800/70', header: 'bg-teal-100/70 dark:bg-teal-900/50 border-teal-200 dark:border-teal-800/70' },
+      };
+
+      const DEFAULT_FEEDS = [
+        { id: 'espn', name: 'ESPN', url: 'https://www.espn.com/espn/rss/news', color: 'bg-red-600', enabled: true, builtIn: true },
+        { id: 'lex18', name: 'LEX 18 KY', url: 'https://news.google.com/rss/search?q=site:lex18.com+when:2d&hl=en-US&gl=US&ceid=US:en', color: 'bg-sky-600', enabled: true, builtIn: true },
+        { id: 'apworld', name: 'AP World', url: 'https://news.google.com/rss/search?q=site:apnews.com+world+when:2d&hl=en-US&gl=US&ceid=US:en', color: 'bg-amber-600', enabled: true, builtIn: true },
+        { id: 'gaming', name: 'Gaming', url: 'https://www.pcgamer.com/rss/', color: 'bg-purple-600', enabled: true, builtIn: true },
+      ];
+
+      const FALLBACK_HEADLINES = [
+        { source: 'ESPN', color: 'bg-red-600', title: 'Live sports scores, highlights & breaking news on ESPN', link: 'https://www.espn.com' },
+        { source: 'LEX 18 KY', color: 'bg-sky-600', title: 'Central & Eastern Kentucky local news and weather updates', link: 'https://www.lex18.com' },
+        { source: 'AP World', color: 'bg-amber-600', title: 'Associated Press — Latest World News Headlines', link: 'https://apnews.com/world-news' },
+        { source: 'Gaming', color: 'bg-purple-600', title: 'PC Gamer — Latest PC gaming news, reviews & hardware', link: 'https://www.pcgamer.com' },
+      ];
+
+      function getDefaultState() {
+        return {
+          theme: 'dark',
+          sidebarOpen: true,
+          snapToGrid: false,
+          googleClientId: '',
+          maxZ: 10,
+          cards: [
+            {
+              id: 'card_welcome_checklist',
+              type: 'checklist',
+              title: 'Getting Started',
+              color: 'indigo' in CARD_COLORS ? 'indigo' : 'blue',
+              x: 28,
+              y: 28,
+              z: 1,
+              content: '',
+              items: [
+                { id: 'i1', text: 'Drag this card anywhere by its top bar', done: false },
+                { id: 'i2', text: 'Click the gear icon (⚙) to change card color', done: false },
+                { id: 'i3', text: 'Try "Align to Grid" in the top toolbar', done: false },
+                { id: 'i4', text: 'Customize your news feeds with "+ Ticker"', done: false },
+              ],
+            },
+            {
+              id: 'card_scratchpad',
+              type: 'note',
+              title: 'Quick Scratchpad',
+              color: 'slate',
+              x: 368,
+              y: 28,
+              z: 2,
+              content: 'Everything you write here is saved automatically and privately in your browser.\n\nUse the Backup button in the toolbar anytime to save a JSON copy.',
+              items: [],
+            },
+          ],
+          links: [
+            { id: 'l1', title: 'GitHub', url: 'https://github.com', tag: 'Dev' },
+            { id: 'l2', title: 'Google Keep', url: 'https://keep.google.com', tag: 'Notes' },
+            { id: 'l3', title: 'ESPN', url: 'https://www.espn.com', tag: 'Sports' },
+            { id: 'l4', title: 'LEX 18 News', url: 'https://www.lex18.com', tag: 'Local' },
+          ],
+          feeds: JSON.parse(JSON.stringify(DEFAULT_FEEDS)),
+          customTickerItems: [
+            { id: 'ct1', text: 'Welcome to Command Board — click "+ Ticker" to add your own reminders!' },
+          ],
+        };
+      }
+
+      /* -------------------------------------------------------------------
+         STATE MANAGEMENT
+      ------------------------------------------------------------------- */
+      let state = loadState();
+      let openPopoverCardId = null;
+
+      // Google OAuth runtime state (not persisted in localStorage for security)
+      let googleAccessToken = null;
+      let googleTokenClient = null;
+      let activeGoogleTab = 'calendar'; // 'calendar' | 'tasks'
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            cards: Array.isArray(parsed.cards) ? parsed.cards : def.cards,
+            links: Array.isArray(parsed.links) ? parsed.links : def.links,
+            feeds: Array.isArray(parsed.feeds) ? parsed.feeds : def.feeds,
+            customTickerItems: Array.isArray(parsed.customTickerItems) ? parsed.customTickerItems : def.customTickerItems,
+          };
+        } catch (err) {
+          console.error('Failed to load state:', err);
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'success'
+            ? 'bg-emerald-600 text-white'
+            : 'bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900';
+        toast.className = `px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg ${colors} transition-all duration-300 translate-y-2 opacity-0`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      /* -------------------------------------------------------------------
+         THEME & SIDEBAR
+      ------------------------------------------------------------------- */
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.theme === 'dark') {
+          html.classList.add('dark');
+        } else {
+          html.classList.remove('dark');
+        }
+      }
+
+      function applySidebar() {
+        const sidebar = document.getElementById('rightSidebar');
+        if (state.sidebarOpen) {
+          sidebar.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('hidden');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         BULLETIN BOARD CARDS (FREE DRAG + ALIGN TO GRID + COG POPOVER)
+      ------------------------------------------------------------------- */
+      function renderCards() {
+        const canvas = document.getElementById('boardCanvas');
+        canvas.innerHTML = '';
+
+        let maxBottom = 900;
+        let maxRight = 800;
+
+        state.cards.forEach((card) => {
+          const theme = CARD_COLORS[card.color] || CARD_COLORS.slate;
+          const el = document.createElement('div');
+          el.dataset.cardId = card.id;
+          el.className = `absolute w-[310px] sm:w-[320px] rounded-2xl border shadow-md hover:shadow-lg flex flex-col ${theme.card}`;
+          el.style.left = `${card.x}px`;
+          el.style.top = `${card.y}px`;
+          el.style.zIndex = card.z || 1;
+
+          maxBottom = Math.max(maxBottom, card.y + 420);
+          maxRight = Math.max(maxRight, card.x + 360);
+
+          // Card Header (Drag Handle)
+          const header = document.createElement('div');
+          header.className = `px-3.5 py-2.5 rounded-t-2xl border-b flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing ${theme.header}`;
+          header.addEventListener('pointerdown', (e) => startDrag(e, card, el));
+
+          // Editable Title
+          const titleInput = document.createElement('input');
+          titleInput.type = 'text';
+          titleInput.value = card.title;
+          titleInput.placeholder = 'Untitled';
+          titleInput.className = 'bg-transparent font-semibold text-sm flex-1 min-w-0 focus:outline-none focus:ring-1 focus:ring-indigo-500/50 rounded px-1 -ml-1 select-text';
+          titleInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+          titleInput.addEventListener('input', (e) => {
+            card.title = e.target.value;
+            saveState();
+          });
+
+          // Cog Button
+          const cogWrapper = document.createElement('div');
+          cogWrapper.className = 'relative shrink-0';
+          const cogBtn = document.createElement('button');
+          cogBtn.title = 'Card Settings';
+          cogBtn.className = 'p-1 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer';
+          cogBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>`;
+          cogBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          cogBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            bringCardToFront(card, el);
+            openPopoverCardId = openPopoverCardId === card.id ? null : card.id;
+            renderCards();
+          });
+          cogWrapper.appendChild(cogBtn);
+
+          // Per-Card Settings Popover
+          if (openPopoverCardId === card.id) {
+            const pop = document.createElement('div');
+            pop.className = 'absolute right-0 top-8 w-52 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-50 space-y-3';
+            pop.addEventListener('pointerdown', (e) => e.stopPropagation());
+            pop.addEventListener('click', (e) => e.stopPropagation());
+
+            // Color swatches
+            const swatchTitle = document.createElement('div');
+            swatchTitle.className = 'text-[11px] font-semibold uppercase tracking-wider text-slate-400';
+            swatchTitle.textContent = 'Card Color';
+            pop.appendChild(swatchTitle);
+
+            const swatchRow = document.createElement('div');
+            swatchRow.className = 'flex items-center justify-between gap-1';
+            Object.entries(CARD_COLORS).forEach(([key, cfg]) => {
+              const btn = document.createElement('button');
+              btn.title = cfg.label;
+              btn.className = `w-5 h-5 rounded-full ${cfg.dot} cursor-pointer transition transform hover:scale-110 ${card.color === key ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-800' : ''}`;
+              btn.addEventListener('click', () => {
+                card.color = key;
+                saveState();
+                renderCards();
+              });
+              swatchRow.appendChild(btn);
+            });
+            pop.appendChild(swatchRow);
+
+            // Actions
+            const actions = document.createElement('div');
+            actions.className = 'pt-2 border-t border-slate-200 dark:border-slate-700 space-y-1 text-xs';
+
+            const btnToggleType = document.createElement('button');
+            btnToggleType.className = 'w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-between cursor-pointer';
+            btnToggleType.textContent = card.type === 'note' ? 'Convert to Checklist' : 'Convert to Note';
+            btnToggleType.addEventListener('click', () => {
+              convertCardType(card);
+              openPopoverCardId = null;
+              saveState();
+              renderCards();
+            });
+
+            const btnDuplicate = document.createElement('button');
+            btnDuplicate.className = 'w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer';
+            btnDuplicate.textContent = 'Duplicate Card';
+            btnDuplicate.addEventListener('click', () => {
+              const copy = JSON.parse(JSON.stringify(card));
+              copy.id = uid('card');
+              copy.x = card.x + 28;
+              copy.y = card.y + 28;
+              state.maxZ += 1;
+              copy.z = state.maxZ;
+              state.cards.push(copy);
+              openPopoverCardId = null;
+              saveState();
+              renderCards();
+            });
+
+            const btnDelete = document.createElement('button');
+            btnDelete.className = 'w-full text-left px-2 py-1.5 rounded-lg hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 font-medium cursor-pointer';
+            btnDelete.textContent = 'Delete Card';
+            btnDelete.addEventListener('click', () => {
+              state.cards = state.cards.filter((c) => c.id !== card.id);
+              openPopoverCardId = null;
+              saveState();
+              renderCards();
+              showToast('Card deleted');
+            });
+
+            actions.appendChild(btnToggleType);
+            actions.appendChild(btnDuplicate);
+            actions.appendChild(btnDelete);
+            pop.appendChild(actions);
+            cogWrapper.appendChild(pop);
+          }
+
+          header.appendChild(titleInput);
+          header.appendChild(cogWrapper);
+          el.appendChild(header);
+
+          // Card Body
+          const body = document.createElement('div');
+          body.className = 'p-3.5';
+
+          if (card.type === 'note') {
+            const textarea = document.createElement('textarea');
+            textarea.value = card.content || '';
+            textarea.placeholder = 'Write your note...';
+            textarea.rows = 6;
+            textarea.className = 'w-full bg-transparent text-sm leading-relaxed resize-y focus:outline-none select-text placeholder-slate-400 dark:placeholder-slate-500';
+            textarea.addEventListener('input', (e) => {
+              card.content = e.target.value;
+              saveState();
+            });
+            body.appendChild(textarea);
+          } else {
+            // Checklist Progress Bar
+            const total = card.items.length;
+            const doneCount = card.items.filter((i) => i.done).length;
+            const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+            const progWrap = document.createElement('div');
+            progWrap.className = 'mb-3';
+            progWrap.innerHTML = `
+              <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+                <span>${doneCount} of ${total} completed</span>
+                <span>${pct}%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+            `;
+            body.appendChild(progWrap);
+
+            // Items List
+            const list = document.createElement('div');
+            list.className = 'space-y-1.5 max-h-60 overflow-y-auto pr-1 mb-3';
+            card.items.forEach((item) => {
+              const row = document.createElement('div');
+              row.className = 'group flex items-start gap-2 text-sm';
+
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.checked = !!item.done;
+              cb.className = 'mt-1 w-4 h-4 rounded accent-emerald-600 cursor-pointer shrink-0';
+              cb.addEventListener('change', () => {
+                item.done = cb.checked;
+                saveState();
+                renderCards();
+              });
+
+              const span = document.createElement('span');
+              span.className = `flex-1 break-words select-text ${item.done ? 'line-through text-slate-400 dark:text-slate-500' : ''}`;
+              span.textContent = item.text;
+
+              const del = document.createElement('button');
+              del.title = 'Remove item';
+              del.className = 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 text-xs px-1 transition cursor-pointer';
+              del.textContent = '✕';
+              del.addEventListener('click', () => {
+                card.items = card.items.filter((i) => i.id !== item.id);
+                saveState();
+                renderCards();
+              });
+
+              row.appendChild(cb);
+              row.appendChild(span);
+              row.appendChild(del);
+              list.appendChild(row);
+            });
+            body.appendChild(list);
+
+            // Add Item Input
+            const addForm = document.createElement('form');
+            addForm.className = 'flex gap-1.5';
+            const addInput = document.createElement('input');
+            addInput.type = 'text';
+            addInput.placeholder = 'Add a task...';
+            addInput.className = 'flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 focus:outline-none focus:ring-1 focus:ring-indigo-500 select-text';
+            const addBtn = document.createElement('button');
+            addBtn.type = 'submit';
+            addBtn.className = 'px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer';
+            addBtn.textContent = '+';
+            addForm.appendChild(addInput);
+            addForm.appendChild(addBtn);
+            addForm.addEventListener('submit', (e) => {
+              e.preventDefault();
+              const val = addInput.value.trim();
+              if (!val) return;
+              card.items.push({ id: uid('item'), text: val, done: false });
+              saveState();
+              renderCards();
+            });
+            body.appendChild(addForm);
+          }
+
+          el.appendChild(body);
+          el.addEventListener('pointerdown', () => bringCardToFront(card, el));
+          canvas.appendChild(el);
+        });
+
+        canvas.style.minHeight = `${maxBottom}px`;
+        canvas.style.minWidth = `${maxRight}px`;
+      }
+
+      function convertCardType(card) {
+        if (card.type === 'note') {
+          const lines = (card.content || '').split('\n').map((l) => l.trim()).filter(Boolean);
+          card.items = lines.map((text) => ({ id: uid('item'), text, done: false }));
+          card.type = 'checklist';
+        } else {
+          card.content = (card.items || []).map((i) => i.text).join('\n');
+          card.type = 'note';
+        }
+      }
+
+      function bringCardToFront(card, el) {
+        if ((card.z || 1) < state.maxZ) {
+          state.maxZ += 1;
+          card.z = state.maxZ;
+          el.style.zIndex = card.z;
+          saveState();
+        }
+      }
+
+      function startDrag(e, card, el) {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        bringCardToFront(card, el);
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = card.x;
+        const origY = card.y;
+
+        el.classList.add('shadow-2xl', 'ring-2', 'ring-indigo-500/40');
+
+        function onMove(ev) {
+          let nx = Math.max(12, origX + (ev.clientX - startX));
+          let ny = Math.max(12, origY + (ev.clientY - startY));
+          if (state.snapToGrid) {
+            nx = Math.round(nx / 20) * 20;
+            ny = Math.round(ny / 20) * 20;
+          }
+          card.x = nx;
+          card.y = ny;
+          el.style.left = `${nx}px`;
+          el.style.top = `${ny}px`;
+        }
+
+        function onUp() {
+          el.classList.remove('shadow-2xl', 'ring-2', 'ring-indigo-500/40');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          saveState();
+        }
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      }
+
+      function addCard(type) {
+        state.maxZ += 1;
+        const offset = (state.cards.length % 6) * 26;
+        const newCard = {
+          id: uid('card'),
+          type,
+          title: type === 'note' ? 'New Note' : 'New Checklist',
+          color: 'slate',
+          x: 32 + offset,
+          y: 32 + offset,
+          z: state.maxZ,
+          content: '',
+          items: type === 'checklist' ? [{ id: uid('item'), text: 'First task', done: false }] : [],
+        };
+        state.cards.push(newCard);
+        saveState();
+        renderCards();
+      }
+
+      function alignCardsToGrid() {
+        const wrapper = document.getElementById('boardWrapper');
+        const availWidth = Math.max(360, wrapper.clientWidth - 48);
+        const cardWidth = 320;
+        const gap = 24;
+        const cols = Math.max(1, Math.floor((availWidth + gap) / (cardWidth + gap)));
+
+        // Track bottom Y of each column for a clean masonry-style grid
+        const colHeights = new Array(cols).fill(28);
+        const cardEls = document.querySelectorAll('#boardCanvas > div[data-card-id]');
+
+        cardEls.forEach((el) => el.classList.add('card-aligning'));
+
+        state.cards.forEach((card, idx) => {
+          const el = document.querySelector(`#boardCanvas > div[data-card-id="${card.id}"]`);
+          const col = idx % cols;
+          const x = 24 + col * (cardWidth + gap);
+          const y = colHeights[col];
+          card.x = x;
+          card.y = y;
+
+          const h = el ? el.offsetHeight : 260;
+          colHeights[col] += h + gap;
+
+          if (el) {
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+          }
+        });
+
+        saveState();
+        setTimeout(() => {
+          cardEls.forEach((el) => el.classList.remove('card-aligning'));
+        }, 400);
+        showToast('Cards aligned to grid', 'success');
+      }
+
+      /* -------------------------------------------------------------------
+         LIVE NEWS TICKER (RSS2JSON + CUSTOM REMINDERS)
+      ------------------------------------------------------------------- */
+      async function loadTickerHeadlines() {
+        const track = document.getElementById('tickerTrack');
+        const activeFeeds = state.feeds.filter((f) => f.enabled);
+        const items = [];
+
+        // Custom user announcements first
+        state.customTickerItems.forEach((ct) => {
+          items.push({
+            source: 'NOTE',
+            color: 'bg-emerald-600',
+            title: ct.text,
+            link: null,
+          });
+        });
+
+        // Fetch enabled RSS feeds concurrently via rss2json
+        const fetches = activeFeeds.map(async (feed) => {
+          try {
+            const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feed.url)}`;
+            const res = await fetch(endpoint);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            if (data.status === 'ok' && Array.isArray(data.items)) {
+              return data.items.slice(0, 5).map((entry) => ({
+                source: feed.name,
+                color: feed.color || 'bg-indigo-600',
+                title: entry.title,
+                link: entry.link,
+              }));
+            }
+          } catch (err) {
+            console.warn(`Ticker feed failed (${feed.name}):`, err);
+          }
+          return [];
+        });
+
+        const results = await Promise.all(fetches);
+        results.forEach((arr) => items.push(...arr));
+
+        // Graceful fallback if offline or rate-limited
+        if (items.length === state.customTickerItems.length) {
+          items.push(...FALLBACK_HEADLINES);
+        }
+
+        renderTickerItems(items);
+      }
+
+      function renderTickerItems(items) {
+        const track = document.getElementById('tickerTrack');
+        track.innerHTML = '';
+
+        // Duplicate list so the marquee loops seamlessly
+        const doubled = [...items, ...items];
+        const duration = Math.max(30, items.length * 6);
+        track.style.setProperty('--ticker-duration', `${duration}s`);
+
+        doubled.forEach((item) => {
+          const wrap = document.createElement(item.link ? 'a' : 'span');
+          if (item.link) {
+            wrap.href = item.link;
+            wrap.target = '_blank';
+            wrap.rel = 'noopener noreferrer';
+            wrap.className = 'inline-flex items-center gap-2 hover:text-indigo-500 dark:hover:text-indigo-400 transition shrink-0';
+          } else {
+            wrap.className = 'inline-flex items-center gap-2 shrink-0';
+          }
+
+          const badge = document.createElement('span');
+          badge.className = `px-1.5 py-0.5 rounded text-[10px] font-bold text-white uppercase tracking-wide ${item.color}`;
+          badge.textContent = item.source;
+
+          const text = document.createElement('span');
+          text.className = 'font-medium';
+          text.textContent = item.title;
+
+          wrap.appendChild(badge);
+          wrap.appendChild(text);
+          track.appendChild(wrap);
+        });
+      }
+
+      function renderTickerModal() {
+        const feedsList = document.getElementById('tickerFeedsList');
+        feedsList.innerHTML = '';
+        state.feeds.forEach((feed) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700';
+
+          const left = document.createElement('label');
+          left.className = 'flex items-center gap-2.5 cursor-pointer min-w-0 flex-1';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = feed.enabled;
+          cb.className = 'w-4 h-4 accent-indigo-600 cursor-pointer';
+          cb.addEventListener('change', () => {
+            feed.enabled = cb.checked;
+            saveState();
+            loadTickerHeadlines();
+          });
+
+          const badge = document.createElement('span');
+          badge.className = `px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${feed.color || 'bg-indigo-600'} shrink-0`;
+          badge.textContent = feed.name;
+
+          const urlSpan = document.createElement('span');
+          urlSpan.className = 'text-xs text-slate-400 truncate';
+          urlSpan.textContent = feed.url;
+
+          left.appendChild(cb);
+          left.appendChild(badge);
+          left.appendChild(urlSpan);
+          row.appendChild(left);
+
+          if (!feed.builtIn) {
+            const del = document.createElement('button');
+            del.className = 'text-xs text-slate-400 hover:text-rose-500 px-1.5 cursor-pointer';
+            del.textContent = '✕';
+            del.addEventListener('click', () => {
+              state.feeds = state.feeds.filter((f) => f.id !== feed.id);
+              saveState();
+              renderTickerModal();
+              loadTickerHeadlines();
+            });
+            row.appendChild(del);
+          }
+
+          feedsList.appendChild(row);
+        });
+
+        const customList = document.getElementById('customTickerList');
+        customList.innerHTML = '';
+        if (state.customTickerItems.length === 0) {
+          customList.innerHTML = '<p class="text-xs text-slate-400">No custom notes yet.</p>';
+        } else {
+          state.customTickerItems.forEach((ct) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs';
+            const span = document.createElement('span');
+            span.textContent = ct.text;
+            const del = document.createElement('button');
+            del.className = 'text-slate-400 hover:text-rose-500 cursor-pointer';
+            del.textContent = '✕';
+            del.addEventListener('click', () => {
+              state.customTickerItems = state.customTickerItems.filter((x) => x.id !== ct.id);
+              saveState();
+              renderTickerModal();
+              loadTickerHeadlines();
+            });
+            row.appendChild(span);
+            row.appendChild(del);
+            customList.appendChild(row);
+          });
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         USEFUL LINKS WIDGET
+      ------------------------------------------------------------------- */
+      function renderLinks() {
+        const list = document.getElementById('linksList');
+        list.innerHTML = '';
+
+        if (state.links.length === 0) {
+          list.innerHTML = '<p class="text-xs text-slate-400 py-2">No links yet. Click "+ Add Link" above.</p>';
+          return;
+        }
+
+        state.links.forEach((link) => {
+          let domain = '';
+          try { domain = new URL(link.url).hostname; } catch {}
+
+          const row = document.createElement('div');
+          row.className = 'group flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/80 transition';
+
+          const a = document.createElement('a');
+          a.href = link.url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          a.className = 'flex items-center gap-2.5 min-w-0 flex-1';
+
+          const img = document.createElement('img');
+          img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+          img.alt = '';
+          img.className = 'w-4 h-4 rounded shrink-0';
+          img.onerror = function () { this.style.display = 'none'; };
+
+          const title = document.createElement('span');
+          title.className = 'text-xs sm:text-sm font-medium truncate';
+          title.textContent = link.title;
+
+          a.appendChild(img);
+          a.appendChild(title);
+
+          if (link.tag) {
+            const tag = document.createElement('span');
+            tag.className = 'px-1.5 py-0.5 text-[10px] font-medium rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0';
+            tag.textContent = link.tag;
+            a.appendChild(tag);
+          }
+
+          const del = document.createElement('button');
+          del.title = 'Delete link';
+          del.className = 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 text-xs px-1 transition cursor-pointer';
+          del.textContent = '✕';
+          del.addEventListener('click', () => {
+            state.links = state.links.filter((l) => l.id !== link.id);
+            saveState();
+            renderLinks();
+          });
+
+          row.appendChild(a);
+          row.appendChild(del);
+          list.appendChild(row);
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         GOOGLE CALENDAR & TASKS (CLIENT-SIDE OAUTH 2.0)
+      ------------------------------------------------------------------- */
+      function initGoogleClient() {
+        if (!state.googleClientId || !window.google?.accounts?.oauth2) return false;
+        googleTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: state.googleClientId,
+          scope: 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks',
+          callback: (tokenResponse) => {
+            if (tokenResponse.error) {
+              showToast('Google sign-in failed: ' + tokenResponse.error, 'error');
+              return;
+            }
+            googleAccessToken = tokenResponse.access_token;
+            showToast('Connected to Google!', 'success');
+            renderGoogleWidget();
+          },
+        });
+        return true;
+      }
+
+      function connectGoogle() {
+        if (!state.googleClientId) {
+          openModal('settingsModal');
+          return;
+        }
+        if (!googleTokenClient && !initGoogleClient()) {
+          showToast('Google Identity Services still loading. Try again in a moment.', 'error');
+          return;
+        }
+        googleTokenClient.requestAccessToken({ prompt: '' });
+      }
+
+      function disconnectGoogle() {
+        if (googleAccessToken && window.google?.accounts?.oauth2) {
+          google.accounts.oauth2.revoke(googleAccessToken, () => {});
+        }
+        googleAccessToken = null;
+        renderGoogleWidget();
+        showToast('Disconnected from Google');
+      }
+
+      async function renderGoogleWidget() {
+        const actions = document.getElementById('googleActionBtns');
+        const body = document.getElementById('googleWidgetBody');
+        actions.innerHTML = '';
+
+        // Update tab styles
+        const tabCal = document.getElementById('tabCalendar');
+        const tabTasks = document.getElementById('tabTasks');
+        const activeCls = 'py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition cursor-pointer';
+        const idleCls = 'py-1.5 text-xs font-semibold rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer';
+        tabCal.className = activeGoogleTab === 'calendar' ? activeCls : idleCls;
+        tabTasks.className = activeGoogleTab === 'tasks' ? activeCls : idleCls;
+
+        if (!state.googleClientId) {
+          body.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-2.5">
+              <p class="text-slate-500 dark:text-slate-400 leading-relaxed">Connect your Google Calendar and Tasks privately using your own OAuth Client ID.</p>
+              <button id="btnPromptConfigGoogle" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium cursor-pointer">Configure Google OAuth</button>
+            </div>
+          `;
+          document.getElementById('btnPromptConfigGoogle').addEventListener('click', () => openModal('settingsModal'));
+          return;
+        }
+
+        if (!googleAccessToken) {
+          body.innerHTML = `
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center space-y-2.5">
+              <p class="text-slate-500 dark:text-slate-400">OAuth Client ID is saved. Sign in to load your upcoming events and tasks.</p>
+              <button id="btnConnectGoogleMain" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium cursor-pointer">Connect Google</button>
+            </div>
+          `;
+          document.getElementById('btnConnectGoogleMain').addEventListener('click', connectGoogle);
+          return;
+        }
+
+        // Connected Header Controls
+        actions.innerHTML = `
+          <button id="btnRefreshGoogle" title="Refresh" class="p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-500 cursor-pointer">↻</button>
+          <button id="btnDisconnectGoogle" title="Disconnect" class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-500 cursor-pointer">Sign Out</button>
+        `;
+        document.getElementById('btnRefreshGoogle').addEventListener('click', renderGoogleWidget);
+        document.getElementById('btnDisconnectGoogle').addEventListener('click', disconnectGoogle);
+
+        body.innerHTML = '<p class="text-slate-400 py-4 text-center">Loading...</p>';
+
+        if (activeGoogleTab === 'calendar') {
+          await loadCalendarEvents(body);
+        } else {
+          await loadGoogleTasks(body);
+        }
+      }
+
+      async function loadCalendarEvents(container) {
+        try {
+          const now = new Date();
+          const weekLater = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+          const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(now.toISOString())}&timeMax=${encodeURIComponent(weekLater.toISOString())}&singleEvents=true&orderBy=startTime&maxResults=12`;
+          const res = await fetch(url, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+          if (res.status === 401) { googleAccessToken = null; renderGoogleWidget(); return; }
+          const data = await res.json();
+          const events = data.items || [];
+
+          if (events.length === 0) {
+            container.innerHTML = '<p class="text-slate-400 py-4 text-center">No upcoming events in the next 7 days.</p>';
+            return;
+          }
+
+          container.innerHTML = '';
+          const list = document.createElement('div');
+          list.className = 'space-y-2 max-h-64 overflow-y-auto pr-1';
+          events.forEach((ev) => {
+            const startRaw = ev.start?.dateTime || ev.start?.date;
+            const d = new Date(startRaw);
+            const timeLabel = ev.start?.dateTime
+              ? d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+              : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ' (All day)';
+
+            const card = document.createElement('a');
+            card.href = ev.htmlLink || '#';
+            card.target = '_blank';
+            card.rel = 'noopener noreferrer';
+            card.className = 'block p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 transition';
+            card.innerHTML = `
+              <div class="font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(ev.summary || '(No title)')}</div>
+              <div class="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5">${escapeHtml(timeLabel)}</div>
+            `;
+            list.appendChild(card);
+          });
+          container.appendChild(list);
+        } catch (err) {
+          container.innerHTML = `<p class="text-rose-500 py-2">Failed to load calendar events.</p>`;
+        }
+      }
+
+      async function loadGoogleTasks(container) {
+        try {
+          const url = 'https://tasks.googleapis.com/tasks/v1/lists/@default/tasks?showCompleted=false&maxResults=20';
+          const res = await fetch(url, { headers: { Authorization: `Bearer ${googleAccessToken}` } });
+          if (res.status === 401) { googleAccessToken = null; renderGoogleWidget(); return; }
+          const data = await res.json();
+          const tasks = data.items || [];
+
+          container.innerHTML = '';
+
+          // Add Google Task Form
+          const form = document.createElement('form');
+          form.className = 'flex gap-1.5 mb-2.5';
+          form.innerHTML = `
+            <input type="text" placeholder="Add a Google Task..." required class="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-500 select-text" />
+            <button type="submit" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">+</button>
+          `;
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = form.querySelector('input');
+            const title = input.value.trim();
+            if (!title) return;
+            await fetch('https://tasks.googleapis.com/tasks/v1/lists/@default/tasks', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title }),
+            });
+            input.value = '';
+            loadGoogleTasks(container);
+          });
+          container.appendChild(form);
+
+          if (tasks.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'text-slate-400 py-3 text-center';
+            empty.textContent = 'All caught up! No open Google Tasks.';
+            container.appendChild(empty);
+            return;
+          }
+
+          const list = document.createElement('div');
+          list.className = 'space-y-1.5 max-h-56 overflow-y-auto pr-1';
+          tasks.forEach((t) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'mt-0.5 w-3.5 h-3.5 accent-emerald-600 cursor-pointer';
+            cb.addEventListener('change', async () => {
+              await fetch(`https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/${encodeURIComponent(t.id)}`, {
+                method: 'PATCH',
+                headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'completed' }),
+              });
+              showToast('Task completed in Google Tasks', 'success');
+              loadGoogleTasks(container);
+            });
+
+            const span = document.createElement('span');
+            span.className = 'flex-1 break-words';
+            span.textContent = t.title;
+
+            row.appendChild(cb);
+            row.appendChild(span);
+            list.appendChild(row);
+          });
+          container.appendChild(list);
+        } catch (err) {
+          container.innerHTML = `<p class="text-rose-500 py-2">Failed to load Google Tasks.</p>`;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      /* -------------------------------------------------------------------
+         MODALS & SETTINGS
+      ------------------------------------------------------------------- */
+      function openModal(id) {
+        const el = document.getElementById(id);
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (id === 'tickerModal') renderTickerModal();
+        if (id === 'settingsModal') syncSettingsUI();
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function syncSettingsUI() {
+        document.getElementById('googleClientIdInput').value = state.googleClientId || '';
+        document.getElementById('toggleSnapGrid').checked = !!state.snapToGrid;
+        const badge = document.getElementById('oauthStatusBadge');
+        if (state.googleClientId) {
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+          badge.textContent = 'Configured';
+        } else {
+          badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-medium bg-slate-200 dark:bg-slate-800 text-slate-500';
+          badge.textContent = 'Not Configured';
+        }
+        document.getElementById('resetConfirmBox').classList.add('hidden');
+        document.getElementById('resetDefaultBox').classList.remove('hidden');
+      }
+
+      /* -------------------------------------------------------------------
+         EVENT LISTENERS
+      ------------------------------------------------------------------- */
+      function bindEvents() {
+        // Toolbar buttons
+        document.getElementById('btnAddNote').addEventListener('click', () => addCard('note'));
+        document.getElementById('btnAddChecklist').addEventListener('click', () => addCard('checklist'));
+        document.getElementById('btnAlignGrid').addEventListener('click', alignCardsToGrid);
+        document.getElementById('btnOpenBackup').addEventListener('click', () => openModal('settingsModal'));
+        document.getElementById('btnOpenSettings').addEventListener('click', () => openModal('settingsModal'));
+        document.getElementById('btnOpenTickerModal').addEventListener('click', () => openModal('tickerModal'));
+
+        document.getElementById('btnToggleTheme').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+          state.sidebarOpen = !state.sidebarOpen;
+          saveState();
+          applySidebar();
+        });
+
+        // Close popovers when clicking outside
+        document.addEventListener('click', () => {
+          if (openPopoverCardId) {
+            openPopoverCardId = null;
+            renderCards();
+          }
+        });
+
+        // Modal close buttons & backdrop clicks
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        ['tickerModal', 'settingsModal'].forEach((id) => {
+          const modal = document.getElementById(id);
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal(id);
+          });
+        });
+
+        // Ticker Manager forms
+        document.getElementById('btnRefreshTicker').addEventListener('click', () => {
+          loadTickerHeadlines();
+          showToast('Refreshing headlines...');
+        });
+
+        document.getElementById('addRssForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('rssNameInput').value.trim();
+          const url = document.getElementById('rssUrlInput').value.trim();
+          if (!name || !url) return;
+          state.feeds.push({ id: uid('feed'), name, url, color: 'bg-indigo-600', enabled: true, builtIn: false });
+          document.getElementById('rssNameInput').value = '';
+          document.getElementById('rssUrlInput').value = '';
+          saveState();
+          renderTickerModal();
+          loadTickerHeadlines();
+          showToast('RSS feed added', 'success');
+        });
+
+        document.getElementById('addCustomTickerForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const text = document.getElementById('customTickerText').value.trim();
+          if (!text) return;
+          state.customTickerItems.push({ id: uid('ct'), text });
+          document.getElementById('customTickerText').value = '';
+          saveState();
+          renderTickerModal();
+          loadTickerHeadlines();
+        });
+
+        // Useful Links form
+        const addLinkForm = document.getElementById('addLinkForm');
+        document.getElementById('btnToggleAddLink').addEventListener('click', () => {
+          addLinkForm.classList.toggle('hidden');
+        });
+        document.getElementById('btnCancelAddLink').addEventListener('click', () => {
+          addLinkForm.classList.add('hidden');
+        });
+        addLinkForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('linkTitleInput').value.trim();
+          const url = document.getElementById('linkUrlInput').value.trim();
+          const tag = document.getElementById('linkTagInput').value.trim();
+          if (!title || !url) return;
+          state.links.push({ id: uid('link'), title, url, tag });
+          addLinkForm.reset();
+          addLinkForm.classList.add('hidden');
+          saveState();
+          renderLinks();
+        });
+
+        // Google Widget Tabs
+        document.getElementById('tabCalendar').addEventListener('click', () => {
+          activeGoogleTab = 'calendar';
+          renderGoogleWidget();
+        });
+        document.getElementById('tabTasks').addEventListener('click', () => {
+          activeGoogleTab = 'tasks';
+          renderGoogleWidget();
+        });
+
+        // Settings Modal actions
+        document.getElementById('btnSaveClientId').addEventListener('click', () => {
+          state.googleClientId = document.getElementById('googleClientIdInput').value.trim();
+          googleTokenClient = null;
+          saveState();
+          syncSettingsUI();
+          renderGoogleWidget();
+          showToast('Google Client ID saved', 'success');
+        });
+
+        document.getElementById('toggleSnapGrid').addEventListener('change', (e) => {
+          state.snapToGrid = e.target.checked;
+          saveState();
+        });
+
+        // Export JSON
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'bulletin-board-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup downloaded', 'success');
+        });
+
+        // Import JSON
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const imported = JSON.parse(reader.result);
+              if (!imported || !Array.isArray(imported.cards)) throw new Error('Invalid backup file');
+              state = { ...getDefaultState(), ...imported };
+              saveState();
+              applyTheme();
+              applySidebar();
+              renderCards();
+              renderLinks();
+              loadTickerHeadlines();
+              syncSettingsUI();
+              renderGoogleWidget();
+              showToast('Backup restored!', 'success');
+            } catch (err) {
+              showToast('Could not import file: invalid JSON format', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Reset Board (inline confirmation, no browser confirm())
+        document.getElementById('btnRequestReset').addEventListener('click', () => {
+          document.getElementById('resetDefaultBox').classList.add('hidden');
+          document.getElementById('resetConfirmBox').classList.remove('hidden');
+        });
+        document.getElementById('btnCancelReset').addEventListener('click', () => {
+          document.getElementById('resetConfirmBox').classList.add('hidden');
+          document.getElementById('resetDefaultBox').classList.remove('hidden');
+        });
+        document.getElementById('btnConfirmReset').addEventListener('click', () => {
+          state = getDefaultState();
+          saveState();
+          applyTheme();
+          applySidebar();
+          renderCards();
+          renderLinks();
+          loadTickerHeadlines();
+          syncSettingsUI();
+          renderGoogleWidget();
+          closeModal('settingsModal');
+          showToast('Board reset to defaults');
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         INITIALIZE
+      ------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme();
+        applySidebar();
+        bindEvents();
+        renderCards();
+        renderLinks();
+        renderGoogleWidget();
+        loadTickerHeadlines();
+      });
+    })();
+  </script>
+</body>
+</html>
