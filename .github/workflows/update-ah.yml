@@ -1,48 +1,71 @@
-  - name: Fetch US Normal Alliance AH snapshot
-    env:
-      # Optional: Add AH_API_URL in Repo Settings -> Secrets & Variables -> Actions
-      # if you want to point to a custom endpoint or AHledger API route.
-      AH_API_URL: ${{ vars.AH_API_URL }}
-    run: |
-      mkdir -p data
-      node -e '
-        const fs = require("fs");
-        const url = process.env.AH_API_URL || "https://api.ahledger.com/v1/market/us-normal-alliance";
+name: Update WoW Forever AH Data
 
-        async function run() {
-          try {
-            const res = await fetch(url, { headers: { "User-Agent": "CommandBoard-AH-Sync/1.0" } });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const raw = await res.json();
-            const list = Array.isArray(raw.items) ? raw.items : (Array.isArray(raw) ? raw : []);
-            if (!list.length) throw new Error("Empty items payload");
+on:
+  schedule:
+    - cron: '0 * * * *'
+  workflow_dispatch:
 
-            const payload = {
-              realm: "US · Normal · Alliance",
-              updatedAt: new Date().toISOString(),
-              items: list.map((it) => ({
-                id: Number(it.id || it.item_id || 0),
-                name: String(it.name || `Item #${it.id}`),
-                minBuyout: Number(it.minBuyout ?? it.min_buyout ?? it.price ?? 0),
-                median: Number(it.median ?? it.avg ?? it.minBuyout ?? 0),
-                qty: Number(it.qty ?? it.quantity ?? 0),
-              })).filter((it) => it.id > 0)
-            };
+permissions:
+  contents: write
 
-            fs.writeFileSync("data/ah-data.json", JSON.stringify(payload, null, 2));
-            console.log(`Saved ${payload.items.length} items to data/ah-data.json`);
-          } catch (err) {
-            console.error("Fetch failed:", err.message);
-            process.exit(1);
+jobs:
+  update-ah:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch WoW Forever AH data
+        run: |
+          mkdir -p data
+          python3 - <<'EOF'
+          import json, urllib.request, datetime
+
+          urls = [
+              "https://api.ahledger.com/v1/markets/us-normal-alliance/items",
+              "https://api.ahledger.com/markets/us-normal-alliance/prices",
+              "https://ahledger.com/api/markets/us-normal-alliance/prices"
+          ]
+
+          items = []
+          source = "fallback"
+
+          for url in urls:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "CommandBoard-AH-Updater/1.0"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      raw = json.loads(resp.read().decode("utf-8"))
+                      if isinstance(raw, list) and len(raw) > 0:
+                          items = raw
+                          source = url
+                          break
+                      elif isinstance(raw, dict):
+                          for key in ("items", "data", "prices"):
+                              if isinstance(raw.get(key), list) and len(raw[key]) > 0:
+                                  items = raw[key]
+                                  source = url
+                                  break
+                          if items:
+                              break
+              except Exception:
+                  continue
+
+          payload = {
+              "market": "US · Normal · Alliance",
+              "source": source,
+              "updatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "items": items
           }
-        }
-        run();
-      '
 
-  - name: Commit updated AH data
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "github-actions[bot]@users.noreply.github.com"
-      git add data/ah-data.json
-      git diff --staged --quiet || git commit -m "chore: update WoW Forever AH data"
-      git push
+          with open("data/ah-data.json", "w", encoding="utf-8") as f:
+              json.dump(payload, f, indent=2)
+          print(f"Wrote data/ah-data.json ({len(items)} items, source={source})")
+          EOF
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/ah-data.json
+          git diff --staged --quiet || git commit -m "Update WoW Forever AH data"
+          git push
