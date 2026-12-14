@@ -65,7 +65,6 @@
     body.is-dragging .iframe-shield { display: block !important; }
     .iframe-shield { display: none; position: absolute; inset: 0; z-index: 25; background: transparent; }
 
-    .card-aligning { transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1), top 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
     .link-drop-target { outline: 2px dashed var(--accent); outline-offset: -2px; background-color: var(--accent-soft) !important; }
 
     /* Markdown Preview */
@@ -130,7 +129,6 @@
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button id="btnAddNote" title="New Note (N)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold accent-bg text-white shadow-sm cursor-pointer shrink-0">+ Note</button>
         <button id="btnAddPlayer" title="New YouTube Player (P)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm cursor-pointer shrink-0">▶ + Player</button>
-        <button id="btnAddWebCard" title="New WebCard / WoW: Forever AH (W)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white shadow-sm cursor-pointer shrink-0">🌐 + WebCard</button>
         <button id="btnAddChecklist" title="New Checklist (C)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm cursor-pointer shrink-0">+ Checklist</button>
 
         <div class="relative shrink-0">
@@ -149,7 +147,7 @@
           <input id="inputImport" type="file" accept=".json" class="hidden" />
         </label>
         <button id="btnThemeToggle" title="Toggle Dark/Light Mode" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"><span id="themeIcon">☀️</span></button>
-        <button id="btnOpenSettings" title="Settings" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0">⚙️</button>
+        <button id="btn-settings" title="Settings" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0">⚙️</button>
         <button id="btnToggleSidebar" title="Toggle Sidebar" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0">◫</button>
       </div>
     </header>
@@ -186,7 +184,7 @@
       </div>
     </div>
 
-    <!-- 5. WORKSPACE BAR (NO MESONET / CFAK2 BUTTONS HERE) -->
+    <!-- 5. WORKSPACE TABS BAR -->
     <div id="workspaceBar" class="h-[42px] bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-3 flex items-center justify-between gap-3 z-20">
       <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0">
         <div id="workspaceTabs" class="flex items-center gap-1"></div>
@@ -278,7 +276,7 @@
     </div>
   </div>
 
-  <!-- MODAL: SETTINGS (TABBED) -->
+  <!-- MODAL: SETTINGS (TABBED, 100% VERIFIED) -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
@@ -287,16 +285,16 @@
       </div>
       <div class="px-5 pt-3 shrink-0">
         <div id="settingsTabsBar" class="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 overflow-x-auto no-scrollbar text-xs font-semibold">
-          <button data-stab="display" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Display & Tickers</button>
+          <button data-stab="display" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Display & Theme</button>
           <button data-stab="widgets" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Widgets & Placement</button>
-          <button data-stab="github" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">GitHub & AH</button>
-          <button data-stab="templates" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Templates</button>
+          <button data-stab="templates" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Card Templates</button>
+          <button data-stab="github" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">GitHub & Backup</button>
           <button data-stab="shortcuts" class="stab-btn px-3 py-1.5 rounded-lg cursor-pointer shrink-0">Shortcuts</button>
         </div>
       </div>
 
       <div class="p-5 overflow-y-auto text-sm flex-1">
-        <!-- Tab 1: Display & Tickers -->
+        <!-- Tab 1: Display & Theme -->
         <div id="stab-display" class="stab-panel space-y-4">
           <div class="flex items-center justify-between">
             <span class="font-medium text-xs">Color Mode</span>
@@ -318,14 +316,6 @@
             </div>
           </div>
           <div class="space-y-2 pt-1 text-xs">
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
-              <span>Show Live News Ticker</span>
-              <input id="setShowNews" type="checkbox" class="w-4 h-4 cursor-pointer" />
-            </label>
-            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
-              <span>Show Custom Ticker ("My Ticker")</span>
-              <input id="setShowCustom" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
-            </label>
             <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
               <label class="flex items-center gap-2 cursor-pointer flex-1">
                 <input id="setShowClock" type="checkbox" class="w-4 h-4 cursor-pointer" />
@@ -335,44 +325,32 @@
                 <input id="setClock24" type="checkbox" class="w-3.5 h-3.5 cursor-pointer" /><span>24h</span>
               </label>
             </div>
-          </div>
-          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <span class="text-xs text-slate-500">Danger Zone</span>
-            <button id="btnResetBoard" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/10 hover:bg-rose-600/20 text-rose-500 cursor-pointer">Reset Board</button>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <span>Show Live News Ticker</span>
+              <input id="setShowNews" type="checkbox" class="w-4 h-4 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <span>Show Custom Ticker ("My Ticker")</span>
+              <input id="setShowCustom" type="checkbox" class="w-4 h-4 accent-emerald-600 cursor-pointer" />
+            </label>
           </div>
         </div>
 
         <!-- Tab 2: Widgets & Placement -->
         <div id="stab-widgets" class="stab-panel hidden space-y-3">
-          <p class="text-xs text-slate-500 dark:text-slate-400">Toggle each widget in the Sidebar or as a draggable Board Card. Board widgets are strictly scoped to their assigned Workspace Tab.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Toggle each widget in the Sidebar or as a draggable Board Card. Board widgets stay strictly inside their assigned Workspace Tab.</p>
           <div class="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div class="grid grid-cols-12 px-3 py-2 bg-slate-100 dark:bg-slate-800/80 text-[11px] font-bold uppercase text-slate-500">
               <div class="col-span-5">Widget</div>
               <div class="col-span-2 text-center">Sidebar</div>
-        <!-- Tab 3: GitHub & AH -->
-        <div id="stab-github" class="stab-panel hidden space-y-4 text-xs">
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex justify-between font-medium">
-              <span>⚔️ WoW: Forever AH JSON URL</span>
-              <span class="text-slate-400">Default: ./data/ah-data.json</span>
+              <div class="col-span-2 text-center">Board</div>
+              <div class="col-span-3 text-right">Board Tab</div>
             </div>
-            <input id="setAhUrl" type="text" placeholder="./data/ah-data.json" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+            <div id="widgetMatrix" class="divide-y divide-slate-200 dark:divide-slate-800 text-xs"></div>
           </div>
-          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2">
-            <div class="flex justify-between font-medium">
-              <span>GitHub Personal Access Token (Optional)</span>
-              <span class="text-slate-400">Saved locally only</span>
-            </div>
-            <input id="setGhToken" type="password" placeholder="ghp_... (raises public API rate limits)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
-          </div>
-          <form id="setGhAddForm" class="flex gap-2">
-            <input id="setGhRepoIn" type="text" placeholder="owner/repo (e.g., facebook/react)" required class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
-            <button type="submit" class="px-3 py-1.5 rounded-lg font-semibold accent-bg text-white cursor-pointer">Add Repo</button>
-          </form>
-          <div id="setGhRepoList" class="space-y-1.5"></div>
         </div>
 
-        <!-- Tab 4: Templates -->
+        <!-- Tab 3: Custom Card Templates -->
         <div id="stab-templates" class="stab-panel hidden space-y-3 text-xs">
           <form id="tplForm" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2">
             <div class="grid grid-cols-3 gap-2">
@@ -391,15 +369,42 @@
           <div id="tplList" class="space-y-1.5"></div>
         </div>
 
-        <!-- Tab 5: Shortcuts -->
+        <!-- Tab 4: GitHub & Backup -->
+        <div id="stab-github" class="stab-panel hidden space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2">
+            <div class="flex justify-between font-medium">
+              <span>GitHub Personal Access Token (Optional)</span>
+              <span class="text-slate-400">Saved locally only</span>
+            </div>
+            <input id="setGhToken" type="password" placeholder="ghp_... (raises public API rate limits)" class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+          </div>
+          <form id="setGhAddForm" class="flex gap-2">
+            <input id="setGhRepoIn" type="text" placeholder="owner/repo (e.g., facebook/react)" required class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 select-text" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg font-semibold accent-bg text-white cursor-pointer">Add Repo</button>
+          </form>
+          <div id="setGhRepoList" class="space-y-1.5"></div>
+
+          <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <span>30-Day Auto-Backup Reminder Banner</span>
+              <input id="setBackupReminder" type="checkbox" class="w-4 h-4 cursor-pointer" />
+            </label>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-slate-500">Danger Zone</span>
+              <button id="btnResetBoard" class="px-3 py-1.5 rounded-lg font-semibold bg-rose-600/10 hover:bg-rose-600/20 text-rose-500 cursor-pointer">Reset Board Data</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 5: Keyboard Shortcuts -->
         <div id="stab-shortcuts" class="stab-panel hidden grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>New Note</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">N</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>New YouTube Player</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">P</kbd></div>
-          <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>New WebCard (WoW AH)</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">W</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>New Checklist</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">C</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>Focus Search</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">/</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>Scratchpad → Note Card</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">Ctrl+Enter</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>Switch Workspaces</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">1–9</kbd></div>
+          <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>Close Modals / Menus</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">Esc</kbd></div>
           <div class="flex justify-between px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/50"><span>Native Browser Menu</span><kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono">Shift+R-Click</kbd></div>
         </div>
       </div>
@@ -446,8 +451,8 @@
       /* ===================================================================
          1. CONSTANTS & CONFIGURATION
       =================================================================== */
-      const STORAGE_KEY = 'commandBoardState_v8';
-      const LEGACY_KEYS = ['commandBoardState_v7', 'command_board_v6', 'command_board_v5', 'commandBoardState_v6', 'commandBoardState_v5'];
+      const STORAGE_KEY = 'commandBoardState_v9';
+      const LEGACY_KEYS = ['commandBoardState_v8', 'commandBoardState_v7', 'command_board_v6', 'command_board_v5', 'commandBoardState_v6', 'commandBoardState_v5'];
       const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
       const ACCENTS = {
@@ -474,44 +479,14 @@
         { key: 'mesonet',    label: 'KY Mesonet 48hr Precip',     icon: '🌧️', color: 'emerald', w: 430, h: 310 },
         { key: 'river',      label: 'Cumberland River (CFAK2)',   icon: '🌊', color: 'indigo',  w: 450, h: 310 },
         { key: 'github',     label: 'GitHub Repo Feed',           icon: '🐙', color: 'slate',   w: 420, h: 340 },
-        { key: 'wowAh',      label: 'WoW: Forever AH',            icon: '⚔️', color: 'amber',   w: 460, h: 390 },
         { key: 'pomodoro',   label: 'Pomodoro Timer',             icon: '⏱️', color: 'rose',    w: 290, h: 165 },
         { key: 'countdowns', label: 'Countdowns',                 icon: '📅', color: 'purple',  w: 310, h: 220 },
-      ];
-
-      const WOW_AH_SAMPLE = [
-        { id: 13468, name: 'Black Lotus',               minBuyout: 845000,  median: 890000,  qty: 19 },
-        { id: 13512, name: 'Flask of Supreme Power',    minBuyout: 1420000, median: 1500000, qty: 11 },
-        { id: 13510, name: 'Flask of the Titans',       minBuyout: 1350000, median: 1410000, qty: 14 },
-        { id: 12360, name: 'Arcanite Bar',              minBuyout: 685000,  median: 710000,  qty: 42 },
-        { id: 12811, name: 'Righteous Orb',             minBuyout: 325000,  median: 340000,  qty: 28 },
-        { id: 14342, name: 'Mooncloth',                 minBuyout: 245000,  median: 260000,  qty: 36 },
-        { id: 20725, name: 'Nexus Crystal',             minBuyout: 198000,  median: 215000,  qty: 53 },
-        { id: 7078,  name: 'Essence of Fire',           minBuyout: 115000,  median: 125000,  qty: 67 },
-        { id: 12808, name: 'Essence of Undeath',        minBuyout: 48500,   median: 52000,   qty: 84 },
-        { id: 16203, name: 'Greater Eternal Essence',   minBuyout: 64000,   median: 68000,   qty: 95 },
-        { id: 14344, name: 'Large Brilliant Shard',     minBuyout: 42000,   median: 45000,   qty: 112 },
-        { id: 13466, name: 'Plaguebloom',               minBuyout: 29500,   median: 31500,   qty: 185 },
-        { id: 13463, name: 'Dreamfoil',                 minBuyout: 14500,   median: 16000,   qty: 260 },
-        { id: 14047, name: 'Runecloth',                 minBuyout: 1150,    median: 1250,    qty: 1420 },
-        { id: 4306,  name: 'Silk Cloth',                minBuyout: 480,     median: 520,     qty: 980 },
-        { id: 2589,  name: 'Linen Cloth',               minBuyout: 145,     median: 165,     qty: 1650 },
-        { id: 4245,  name: 'Small Silk Pack',           minBuyout: 18500,   median: 21000,   qty: 16 },
-        { id: 4292,  name: 'Pattern: Green Silk Pack',  minBuyout: 9500,    median: 11000,   qty: 5 },
       ];
 
       const YT_PRESETS = [
         { label: 'Lofi HipHop Live', id: 'jfKfPfyJRdk', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
         { label: 'Synthwave Radio',  id: '4xDzrJKXOOY', url: 'https://www.youtube.com/watch?v=4xDzrJKXOOY' },
         { label: 'Rain & Jazz',      id: 'Dx5qFachd3A', url: 'https://www.youtube.com/watch?v=Dx5qFachd3A' },
-      ];
-
-      const AH_PRESETS = [
-        { label: 'AHledger',       url: 'https://ahledger.com' },
-        { label: 'WoW.gg Forever', url: 'https://wow.gg' },
-        { label: 'BootyBayBroker', url: 'https://bootybaybroker.com' },
-        { label: 'Blackwater',     url: 'https://blackwater.gg' },
-        { label: 'WoWF Exchange',  url: 'https://wowfexchange.com' },
       ];
 
       const KY_COUNTIES = [
@@ -536,7 +511,7 @@
         { source: 'ESPN', title: 'Live scores, highlights, and breaking sports news', link: 'https://www.espn.com' },
         { source: 'LEX 18 KY', title: 'Central & Eastern Kentucky local news and weather updates', link: 'https://www.lex18.com' },
         { source: 'AP World', title: 'Top global headlines from the Associated Press', link: 'https://apnews.com/world-news' },
-        { source: 'Gaming', title: 'Latest PC, console, and MMO gaming news', link: 'https://www.pcgamer.com' },
+        { source: 'Gaming', title: 'Latest PC, console, and indie gaming news', link: 'https://www.pcgamer.com' },
       ];
 
       /* ===================================================================
@@ -546,6 +521,21 @@
       const uid = (p = 'id') => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       const todayKey = () => new Date().toISOString().slice(0, 10);
       const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      function showToast(msg, type = 'info') {
+        const wrap = $('toastWrap');
+        if (!wrap) return;
+        const t = document.createElement('div');
+        const cls = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-800 dark:bg-slate-700 text-white';
+        t.className = `px-3.5 py-2 rounded-xl text-xs font-semibold shadow-lg pointer-events-auto transition-opacity duration-300 ${cls}`;
+        t.textContent = msg;
+        wrap.appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2600);
+      }
 
       function extractYtId(input) {
         const s = String(input || '').trim();
@@ -589,18 +579,6 @@
         return `${Math.floor(s / 86400)}d ago`;
       }
 
-      function formatWowGold(copper) {
-        const c = Math.max(0, Math.round(Number(copper) || 0));
-        const g = Math.floor(c / 10000);
-        const s = Math.floor((c % 10000) / 100);
-        const cp = c % 100;
-        const parts = [];
-        if (g > 0) parts.push(`<span style="color:#ffd100" class="font-semibold">${g.toLocaleString()}g</span>`);
-        if (g > 0 || s > 0) parts.push(`<span style="color:#c7c7cf" class="font-semibold">${String(s).padStart(g > 0 ? 2 : 1, '0')}s</span>`);
-        parts.push(`<span style="color:#eda55f" class="font-semibold">${String(cp).padStart(g > 0 || s > 0 ? 2 : 1, '0')}c</span>`);
-        return `<span class="tabular-nums inline-flex items-center gap-1">${parts.join(' ')}</span>`;
-      }
-
       let confirmCb = null;
       function askConfirm(title, msg, cb) {
         $('confirmTitle').textContent = title;
@@ -623,7 +601,7 @@
       }
 
       /* ===================================================================
-         3. FAULT-TOLERANT STATE & MIGRATION (v7)
+         3. FAULT-TOLERANT STATE & MIGRATION (v9)
       =================================================================== */
       function defaultWidgetCards() {
         const out = {};
@@ -645,6 +623,7 @@
           showCustomTicker: true,
           newsSpeed: 3,
           customSpeed: 3,
+          backupReminderEnabled: true,
           lastBackupAt: Date.now(),
           backupDismissedAt: 0,
           maxZ: 20,
@@ -662,22 +641,12 @@
             mesonet:    { sidebar: false, board: false, boardWorkspace: 'ws_main' },
             river:      { sidebar: false, board: false, boardWorkspace: 'ws_main' },
             github:     { sidebar: false, board: false, boardWorkspace: 'ws_projects' },
-            wowAh:      { sidebar: false, board: true,  boardWorkspace: 'ws_gaming' },
             pomodoro:   { sidebar: false, board: false, boardWorkspace: 'ws_main' },
             countdowns: { sidebar: false, board: false, boardWorkspace: 'ws_main' },
           },
           widgetCards: defaultWidgetCards(),
           mesonetOpts: { mode: 'live', customUrl: '' },
           riverOpts: { mode: 'live', period: 'P3D' },
-          wowAhOpts: {
-            dataUrl: './data/ah-data.json',
-            activeTab: 'market',
-            sort: 'price_asc',
-            search: '',
-            watchlist: [13468, 12811, 12360],
-            targets: {},
-            expandedId: null,
-          },
           githubToken: '',
           githubRepos: ['torvalds/linux'],
           githubActiveRepo: 'torvalds/linux',
@@ -689,13 +658,13 @@
             { id: 'f_gaming', name: 'Gaming', url: 'https://www.pcgamer.com/rss/', enabled: true },
           ],
           customTickerItems: [
-            { id: 'ct_1', tag: 'NOTE', text: 'Welcome to Command Board v7! Right-click anywhere for quick actions.' },
+            { id: 'ct_1', tag: 'NOTE', text: 'Welcome to Command Board v9! Right-click anywhere for quick actions.' },
             { id: 'ct_2', tag: 'GOAL', text: 'Keep your daily habit streaks alive!' },
           ],
           links: [
             { id: 'l_gh', type: 'link', name: 'GitHub', url: 'https://github.com' },
-            { id: 'l_ah', type: 'link', name: 'WoW: Forever AH', url: 'https://ahledger.com' },
             { id: 'l_yt', type: 'link', name: 'YouTube', url: 'https://youtube.com' },
+            { id: 'l_km', type: 'link', name: 'KY Mesonet', url: 'https://www.kymesonet.org' },
           ],
           habits: [
             { id: 'h_1', name: 'Drink water', doneToday: false, streak: 0, lastDone: '' },
@@ -713,8 +682,8 @@
             {
               id: 'c_welcome', workspaceId: 'ws_main', type: 'note', title: 'Welcome to Command Board',
               color: 'indigo', locked: false, minimized: false, enableDueDates: false, hideControls: false,
-              zoom: 1, url: '', videoId: '', x: 28, y: 28, w: 340, h: 220, z: 11,
-              content: '### Quick Tips\n- Click **+ Player** for LoFi YouTube streams\n- Click **+ WebCard** for WoW: Forever AH\n- Open **Settings → Widgets & Placement** to put Mesonet, CFAK2, or GitHub on any tab\n- Right-click the canvas for quick actions',
+              url: '', videoId: '', x: 28, y: 28, w: 340, h: 220, z: 11,
+              content: '### Quick Tips\n- Click **+ Player** for LoFi YouTube streams\n- Open **⚙️ Settings → Widgets & Placement** to put Mesonet, CFAK2, or GitHub on any tab\n- Right-click the canvas for quick actions & Fullscreen mode',
               items: []
             }
           ],
@@ -766,29 +735,32 @@
           });
         }
 
-        const normCard = (c) => ({
-          id: c.id || uid('c'),
-          workspaceId: ws.some((t) => t.id === c.workspaceId) ? c.workspaceId : ws[0].id,
-          type: ['note', 'checklist', 'player', 'webcard'].includes(c.type) ? c.type : 'note',
-          title: typeof c.title === 'string' ? c.title : 'Untitled',
-          color: COLORS[c.color] ? c.color : (c.color === 'violet' ? 'purple' : 'slate'),
-          locked: !!c.locked,
-          minimized: !!c.minimized,
-          enableDueDates: !!c.enableDueDates,
-          hideControls: !!(c.hideControls || c.hideUrlBar),
-          zoom: [0.75, 0.85, 1].includes(Number(c.zoom)) ? Number(c.zoom) : 1,
-          url: typeof c.url === 'string' ? c.url : '',
-          videoId: typeof c.videoId === 'string' ? c.videoId : extractYtId(c.url || ''),
-          x: Number.isFinite(c.x) ? c.x : 32,
-          y: Number.isFinite(c.y) ? c.y : 32,
-          w: Number.isFinite(c.w) ? Math.max(240, c.w) : 330,
-          h: Number.isFinite(c.h) ? Math.max(150, c.h) : 240,
-          z: Number.isFinite(c.z) ? c.z : 10,
-          content: typeof c.content === 'string' ? c.content : '',
-          items: Array.isArray(c.items) ? c.items.map((it) => ({
-            id: it.id || uid('it'), text: String(it.text || ''), done: !!it.done, dueDate: String(it.dueDate || '')
-          })) : [],
-        });
+        /* Strip legacy webcard / ah cards cleanly during migration */
+        const normCard = (c) => {
+          if (!c || c.type === 'webcard') return null;
+          return {
+            id: c.id || uid('c'),
+            workspaceId: ws.some((t) => t.id === c.workspaceId) ? c.workspaceId : ws[0].id,
+            type: ['note', 'checklist', 'player'].includes(c.type) ? c.type : 'note',
+            title: typeof c.title === 'string' ? c.title : 'Untitled',
+            color: COLORS[c.color] ? c.color : (c.color === 'violet' ? 'purple' : 'slate'),
+            locked: !!c.locked,
+            minimized: !!c.minimized,
+            enableDueDates: !!c.enableDueDates,
+            hideControls: !!(c.hideControls || c.hideUrlBar),
+            url: typeof c.url === 'string' ? c.url : '',
+            videoId: typeof c.videoId === 'string' ? c.videoId : extractYtId(c.url || ''),
+            x: Number.isFinite(c.x) ? c.x : 32,
+            y: Number.isFinite(c.y) ? c.y : 32,
+            w: Number.isFinite(c.w) ? Math.max(240, c.w) : 330,
+            h: Number.isFinite(c.h) ? Math.max(150, c.h) : 240,
+            z: Number.isFinite(c.z) ? c.z : 10,
+            content: typeof c.content === 'string' ? c.content : '',
+            items: Array.isArray(c.items) ? c.items.map((it) => ({
+              id: it.id || uid('it'), text: String(it.text || ''), done: !!it.done, dueDate: String(it.dueDate || '')
+            })) : [],
+          };
+        };
 
         return {
           ...def,
@@ -802,6 +774,7 @@
           showCustomTicker: parsed.showCustomTicker !== false,
           newsSpeed: Number(parsed.newsSpeed) >= 1 && Number(parsed.newsSpeed) <= 5 ? Number(parsed.newsSpeed) : 3,
           customSpeed: Number(parsed.customSpeed) >= 1 && Number(parsed.customSpeed) <= 5 ? Number(parsed.customSpeed) : 3,
+          backupReminderEnabled: parsed.backupReminderEnabled !== false,
           lastBackupAt: Number(parsed.lastBackupAt) || def.lastBackupAt,
           backupDismissedAt: Number(parsed.backupDismissedAt) || 0,
           maxZ: Number(parsed.maxZ) || 25,
@@ -811,15 +784,6 @@
           widgetCards: wc,
           mesonetOpts: { mode: parsed.mesonetOpts?.mode === 'embed' ? 'embed' : 'live', customUrl: String(parsed.mesonetOpts?.customUrl || '') },
           riverOpts: { mode: parsed.riverOpts?.mode === 'noaa' ? 'noaa' : 'live', period: ['P1D', 'P3D', 'P7D'].includes(parsed.riverOpts?.period) ? parsed.riverOpts.period : 'P3D' },
-          wowAhOpts: {
-            dataUrl: typeof parsed.wowAhOpts?.dataUrl === 'string' && parsed.wowAhOpts.dataUrl.trim() ? parsed.wowAhOpts.dataUrl.trim() : './data/ah-data.json',
-            activeTab: ['watchlist', 'market', 'top'].includes(parsed.wowAhOpts?.activeTab) ? parsed.wowAhOpts.activeTab : 'market',
-            sort: ['price_asc', 'price_desc', 'qty_desc', 'name_asc'].includes(parsed.wowAhOpts?.sort) ? parsed.wowAhOpts.sort : 'price_asc',
-            search: typeof parsed.wowAhOpts?.search === 'string' ? parsed.wowAhOpts.search : '',
-            watchlist: Array.isArray(parsed.wowAhOpts?.watchlist) ? parsed.wowAhOpts.watchlist.map(Number).filter(Number.isFinite) : def.wowAhOpts.watchlist,
-            targets: parsed.wowAhOpts?.targets && typeof parsed.wowAhOpts.targets === 'object' ? parsed.wowAhOpts.targets : {},
-            expandedId: parsed.wowAhOpts?.expandedId ?? null,
-          },
           githubToken: typeof parsed.githubToken === 'string' ? parsed.githubToken : '',
           githubRepos: Array.isArray(parsed.githubRepos) && parsed.githubRepos.length ? parsed.githubRepos.filter((r) => typeof r === 'string' && r.includes('/')) : def.githubRepos,
           githubActiveRepo: typeof parsed.githubActiveRepo === 'string' && parsed.githubActiveRepo.includes('/') ? parsed.githubActiveRepo : def.githubActiveRepo,
@@ -832,9 +796,9 @@
           scratchpad: typeof parsed.scratchpad === 'string' ? parsed.scratchpad : '',
           countdowns: Array.isArray(parsed.countdowns) ? parsed.countdowns : def.countdowns,
           templates: Array.isArray(parsed.templates) ? parsed.templates : def.templates,
-          cards: Array.isArray(parsed.cards) ? parsed.cards.map(normCard) : def.cards,
-          archivedCards: Array.isArray(parsed.archivedCards) ? parsed.archivedCards.map(normCard) : [],
-          trashedCards: Array.isArray(parsed.trashedCards) ? parsed.trashedCards.map(normCard) : [],
+          cards: Array.isArray(parsed.cards) ? parsed.cards.map(normCard).filter(Boolean) : def.cards,
+          archivedCards: Array.isArray(parsed.archivedCards) ? parsed.archivedCards.map(normCard).filter(Boolean) : [],
+          trashedCards: Array.isArray(parsed.trashedCards) ? parsed.trashedCards.map(normCard).filter(Boolean) : [],
         };
       }
 
@@ -861,6 +825,19 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn('Save error:', e); }
       }
 
+      function resetHabitsIfNewDay() {
+        const t = todayKey();
+        if (state.habitsDate !== t) {
+          const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+          state.habits.forEach((h) => {
+            if (!h.doneToday && h.lastDone !== yesterday) h.streak = 0;
+            h.doneToday = false;
+          });
+          state.habitsDate = t;
+          saveState();
+        }
+      }
+
       /* Runtime UI State */
       let filterColor = 'all';
       let searchQuery = '';
@@ -873,7 +850,7 @@
       let mesonetCache = null;
       let riverCache = { period: null, stage: [], flow: new Map(), loading: false };
       let ghCache = { key: null, loading: false, error: null, items: [] };
-      let wowAhCache = { loaded: false, loading: false, isLive: false, updatedAt: null, realm: 'US · Normal · Alliance', items: WOW_AH_SAMPLE };
+
       /* Pomodoro Runtime */
       let pomoMode = 'work';
       let pomoSecs = 25 * 60;
@@ -917,7 +894,7 @@
         try {
           const ctrl = new AbortController();
           setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.092&longitude=-84.604&current=temperature_2m,weather_code&temperature_unit=fahrenheit', { signal: ctrl.signal });
+          const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.092&longitude=-84.6041&current=temperature_2m,weather_code&temperature_unit=fahrenheit', { signal: ctrl.signal });
           if (!res.ok) return;
           const data = await res.json();
           const t = Math.round(data.current?.temperature_2m);
@@ -931,7 +908,7 @@
       }
 
       function checkBackupBanner() {
-        const overdue = (Date.now() - state.lastBackupAt) > THIRTY_DAYS && (Date.now() - state.backupDismissedAt) > 7 * 86400000;
+        const overdue = state.backupReminderEnabled && (Date.now() - state.lastBackupAt) > THIRTY_DAYS && (Date.now() - state.backupDismissedAt) > 7 * 86400000;
         $('backupBanner').classList.toggle('hidden', !overdue);
       }
 
@@ -1129,7 +1106,7 @@
         const tab = state.githubActiveTab || 'commits';
         const key = `${repo}::${tab}`;
         if (!repo || !repo.includes('/')) {
-          ghCache = { key, loading: false, error: 'Add an owner/repo to view live activity.', items: [] };
+          ghCache = { key, loading: false, error: 'Add an owner/repo in Settings to view live activity.', items: [] };
           refreshWidgets(); return;
         }
         ghCache = { key, loading: true, error: null, items: [] };
@@ -1156,47 +1133,9 @@
         }
       }
 
-      async function loadWowAhData(manual = false) {
-        const url = (state.wowAhOpts?.dataUrl || './data/ah-data.json').trim();
-        wowAhCache.loading = true;
-        refreshWidgets();
-        try {
-          const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          const list = Array.isArray(data?.items) ? data.items : (Array.isArray(data) ? data : null);
-          if (!list || !list.length) throw new Error('Empty AH dataset');
-          wowAhCache = {
-            loaded: true,
-            loading: false,
-            isLive: true,
-            updatedAt: data.updatedAt || new Date().toISOString(),
-            realm: data.realm || 'US · Normal · Alliance',
-            items: list.map((it) => ({
-              id: Number(it.id) || 0,
-              name: String(it.name || `Item #${it.id}`),
-              minBuyout: Number(it.minBuyout ?? it.min_buyout ?? it.price ?? 0),
-              median: Number(it.median ?? it.avg ?? it.minBuyout ?? 0),
-              qty: Number(it.qty ?? it.quantity ?? 0),
-            })),
-          };
-          refreshWidgets();
-          if (manual) showToast('WoW: Forever AH updated (Live)', 'success');
-        } catch (e) {
-          wowAhCache = {
-            loaded: true,
-            loading: false,
-            isLive: false,
-            updatedAt: null,
-            realm: 'US · Normal · Alliance',
-            items: WOW_AH_SAMPLE,
-          };
-          refreshWidgets();
-          if (manual) showToast('Using sample AH data (add GitHub Action for live prices)');
-        }
-      }
-
+      /* ===================================================================
+         8. WIDGET BODY RENDERER (8 WIDGETS)
+      =================================================================== */
       function renderWidgetBody(key, container, isBoard) {
         container.innerHTML = '';
 
@@ -1211,7 +1150,24 @@
               fWrap.className = 'rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/80 dark:bg-slate-800/40 overflow-hidden';
               const fHead = document.createElement('div');
               fHead.className = 'px-2.5 py-1.5 flex items-center justify-between text-xs font-semibold cursor-pointer';
-              fHead.innerHTML = `<span>📁 ${esc(entry.name)} (${entry.items.length})</span><span class="text-[10px] text-slate-400">${entry.collapsed ? '▸' : '▾'}</span>`;
+              const fTitle = document.createElement('span');
+              fTitle.textContent = `📁 ${entry.name} (${entry.items.length})`;
+              fTitle.title = 'Double-click to rename folder';
+              fTitle.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                const inp = document.createElement('input');
+                inp.type = 'text'; inp.value = entry.name;
+                inp.className = 'w-28 px-1 py-0.5 text-xs rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 select-text';
+                fTitle.replaceWith(inp); inp.focus(); inp.select();
+                const done = () => { if (inp.value.trim()) entry.name = inp.value.trim(); saveState(); refreshWidgets(); };
+                inp.addEventListener('blur', done);
+                inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') inp.blur(); });
+              });
+              const fCar = document.createElement('span');
+              fCar.className = 'text-[10px] text-slate-400';
+              fCar.textContent = entry.collapsed ? '▸' : '▾';
+              fHead.append(fTitle, fCar);
+
               fHead.addEventListener('click', () => { entry.collapsed = !entry.collapsed; saveState(); refreshWidgets(); });
               fHead.addEventListener('dragover', (e) => { e.preventDefault(); fWrap.classList.add('link-drop-target'); });
               fHead.addEventListener('dragleave', () => fWrap.classList.remove('link-drop-target'));
@@ -1273,7 +1229,7 @@
                   const folder = { id: uid('fld'), type: 'folder', name: 'New Group', collapsed: false, items: [tgtItem, srcItem] };
                   state.links = state.links.filter((x) => x.id !== srcItem.id && x.id !== tgtItem.id);
                   state.links.splice(Math.min(srcIdx, tgtIdx), 0, folder);
-                  saveState(); refreshWidgets(); showToast('Grouped links into folder', 'success');
+                  saveState(); refreshWidgets(); showToast('Grouped links into folder (double-click to rename)', 'success');
                 }
                 draggedLinkId = null;
               });
@@ -1571,177 +1527,6 @@
           return;
         }
 
-        /* --- 6B. WOW: FOREVER AUCTION HOUSE (US · NORMAL · ALLIANCE) --- */
-        if (key === 'wowAh') {
-          if (!wowAhCache.loaded && !wowAhCache.loading) loadWowAhData();
-          const opts = state.wowAhOpts;
-
-          /* Header Strip */
-          const hdr = document.createElement('div');
-          hdr.className = 'flex items-center justify-between gap-1.5 mb-1.5 shrink-0 text-[11px]';
-          const totalQty = wowAhCache.items.reduce((a, b) => a + (b.qty || 0), 0);
-          hdr.innerHTML = `
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="font-bold text-amber-500 truncate">${esc(wowAhCache.realm)}</span>
-              <span class="text-[10px] text-slate-400 shrink-0">${wowAhCache.items.length} items · ${totalQty.toLocaleString()} qty</span>
-            </div>`;
-          const rBtn = document.createElement('button');
-          rBtn.textContent = wowAhCache.loading ? '…' : '↻';
-          rBtn.title = 'Refresh AH Data';
-          rBtn.className = 'px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 cursor-pointer shrink-0';
-          rBtn.addEventListener('click', () => loadWowAhData(true));
-          hdr.appendChild(rBtn);
-          container.appendChild(hdr);
-
-          /* Status Pill */
-          const pill = document.createElement('div');
-          pill.className = wowAhCache.isLive
-            ? 'mb-2 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold flex items-center justify-between shrink-0'
-            : 'mb-2 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold flex items-center justify-between shrink-0';
-          pill.innerHTML = wowAhCache.isLive
-            ? `<span>● Live · Updated ${timeAgo(wowAhCache.updatedAt)}</span>`
-            : `<span>⚠ Sample Data · Add GitHub Action for live prices</span>`;
-          container.appendChild(pill);
-
-          /* Sub-tabs */
-          const tabs = document.createElement('div');
-          tabs.className = 'grid grid-cols-3 gap-1 p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 mb-2 shrink-0 text-[10px] font-semibold';
-          [['watchlist', `★ Watchlist (${opts.watchlist.length})`], ['market', 'Market'], ['top', 'Top Value']].forEach(([id, lbl]) => {
-            const b = document.createElement('button');
-            b.textContent = lbl;
-            b.className = `py-1 rounded-md cursor-pointer ${opts.activeTab === id ? 'bg-white dark:bg-slate-700 shadow-sm' : 'text-slate-500'}`;
-            b.addEventListener('click', () => { opts.activeTab = id; saveState(); refreshWidgets(); });
-            tabs.appendChild(b);
-          });
-          container.appendChild(tabs);
-
-          /* Search + Sort Row */
-          const ctrlRow = document.createElement('div');
-          ctrlRow.className = 'flex items-center gap-1 mb-2 shrink-0';
-          const sIn = document.createElement('input');
-          sIn.type = 'text'; sIn.value = opts.search || '';
-          sIn.placeholder = 'Search item or ID...';
-          sIn.className = 'flex-1 min-w-0 px-2 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 select-text';
-          sIn.addEventListener('input', () => { opts.search = sIn.value; saveState(); renderAhRows(); });
-
-          const sortSel = document.createElement('select');
-          sortSel.className = 'px-1.5 py-1 text-[11px] rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer';
-          [['price_asc', 'Lowest Price'], ['price_desc', 'Highest Price'], ['qty_desc', 'Most Available'], ['name_asc', 'Name A-Z']].forEach(([v, l]) => {
-            const o = document.createElement('option'); o.value = v; o.textContent = l;
-            if (opts.sort === v) o.selected = true;
-            sortSel.appendChild(o);
-          });
-          sortSel.addEventListener('change', () => { opts.sort = sortSel.value; saveState(); renderAhRows(); });
-          ctrlRow.append(sIn, sortSel);
-          container.appendChild(ctrlRow);
-
-          /* Scrollable List */
-          const listEl = document.createElement('div');
-          listEl.className = `space-y-1 overflow-y-auto pr-0.5 ${isBoard ? 'flex-1' : 'max-h-64'}`;
-          container.appendChild(listEl);
-
-          const renderAhRows = () => {
-            listEl.innerHTML = '';
-            const q = (opts.search || '').trim().toLowerCase();
-            let rows = wowAhCache.items.slice();
-            if (opts.activeTab === 'watchlist') rows = rows.filter((it) => opts.watchlist.includes(it.id));
-            if (q) rows = rows.filter((it) => it.name.toLowerCase().includes(q) || String(it.id).includes(q));
-
-            if (opts.activeTab === 'top') {
-              rows.sort((a, b) => (b.minBuyout * Math.max(1, b.qty)) - (a.minBuyout * Math.max(1, a.qty)));
-            } else if (opts.sort === 'price_asc') rows.sort((a, b) => a.minBuyout - b.minBuyout);
-            else if (opts.sort === 'price_desc') rows.sort((a, b) => b.minBuyout - a.minBuyout);
-            else if (opts.sort === 'qty_desc') rows.sort((a, b) => b.qty - a.qty);
-            else rows.sort((a, b) => a.name.localeCompare(b.name));
-
-            if (!rows.length) {
-              listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">${opts.activeTab === 'watchlist' ? 'Star items in Market to track them here.' : 'No matching items.'}</p>`;
-              return;
-            }
-
-            rows.forEach((it) => {
-              const starred = opts.watchlist.includes(it.id);
-              const target = Number(opts.targets[it.id] || 0);
-              const hitTarget = target > 0 && it.minBuyout <= target;
-              const isExp = opts.expandedId === it.id;
-
-              const card = document.createElement('div');
-              card.className = `rounded-lg border text-xs transition ${
-                hitTarget
-                  ? 'bg-emerald-500/15 border-emerald-500/40'
-                  : 'bg-slate-50 dark:bg-slate-800/55 border-slate-200 dark:border-slate-700/70'
-              }`;
-
-              const row = document.createElement('div');
-              row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 cursor-pointer';
-              const starBtn = document.createElement('button');
-              starBtn.textContent = starred ? '★' : '☆';
-              starBtn.className = `text-sm leading-none cursor-pointer shrink-0 ${starred ? 'text-amber-400' : 'text-slate-400 hover:text-amber-400'}`;
-              starBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (starred) opts.watchlist = opts.watchlist.filter((x) => x !== it.id);
-                else opts.watchlist.push(it.id);
-                saveState(); refreshWidgets();
-              });
-
-              const nameEl = document.createElement('span');
-              nameEl.className = 'font-medium truncate flex-1 min-w-0';
-              nameEl.textContent = it.name;
-
-              const rightEl = document.createElement('div');
-              rightEl.className = 'flex items-center gap-2 shrink-0';
-              rightEl.innerHTML = `<span class="text-[10px] text-slate-400">x${it.qty}</span>${formatWowGold(it.minBuyout)}`;
-
-              row.append(starBtn, nameEl, rightEl);
-              row.addEventListener('click', () => {
-                opts.expandedId = isExp ? null : it.id;
-                saveState(); renderAhRows();
-              });
-              card.appendChild(row);
-
-              if (isExp) {
-                const det = document.createElement('div');
-                det.className = 'px-2.5 pb-2.5 pt-1.5 border-t border-black/10 dark:border-white/10 space-y-2 text-[11px]';
-                det.innerHTML = `
-                  <div class="grid grid-cols-3 gap-1 text-center">
-                    <div class="p-1 rounded bg-black/5 dark:bg-white/5"><div class="text-[9px] text-slate-400">Item ID</div><div class="font-mono font-semibold">${it.id}</div></div>
-                    <div class="p-1 rounded bg-black/5 dark:bg-white/5"><div class="text-[9px] text-slate-400">Median</div><div>${formatWowGold(it.median)}</div></div>
-                    <div class="p-1 rounded bg-black/5 dark:bg-white/5"><div class="text-[9px] text-slate-400">Available</div><div class="font-semibold">${it.qty.toLocaleString()}</div></div>
-                  </div>`;
-
-                const tRow = document.createElement('div');
-                tRow.className = 'flex items-center justify-between gap-2';
-                tRow.innerHTML = '<span class="text-slate-500">Buy-below target (gold):</span>';
-                const tIn = document.createElement('input');
-                tIn.type = 'number'; tIn.step = '0.01'; tIn.min = '0';
-                tIn.value = target > 0 ? (target / 10000).toString() : '';
-                tIn.placeholder = 'e.g. 50';
-                tIn.className = 'w-20 px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-right select-text';
-                tIn.addEventListener('change', () => {
-                  const g = parseFloat(tIn.value);
-                  if (Number.isFinite(g) && g > 0) opts.targets[it.id] = Math.round(g * 10000);
-                  else delete opts.targets[it.id];
-                  saveState(); renderAhRows();
-                });
-                tRow.appendChild(tIn);
-                det.appendChild(tRow);
-
-                const links = document.createElement('div');
-                links.className = 'flex items-center gap-2 pt-0.5';
-                links.innerHTML = `
-                  <a href="https://www.wowhead.com/classic/item=${it.id}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-semibold hover:underline">Wowhead Classic ↗</a>
-                  <a href="https://www.wowauctions.net/auctionHouse/classic-era/us/alliance/${encodeURIComponent(it.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}-${it.id}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-500 dark:text-indigo-300 font-semibold hover:underline">WoWAuctions ↗</a>`;
-                det.appendChild(links);
-                card.appendChild(det);
-              }
-
-              listEl.appendChild(card);
-            });
-          };
-          renderAhRows();
-          return;
-        }
-
         /* --- 7. POMODORO TIMER --- */
         if (key === 'pomodoro') {
           const m = String(Math.floor(pomoSecs / 60)).padStart(2, '0');
@@ -1973,6 +1758,24 @@
             });
             pop.appendChild(sw);
 
+            if (card.type === 'note' || card.type === 'checklist') {
+              const bConv = document.createElement('button');
+              bConv.className = 'w-full text-left px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer';
+              bConv.textContent = card.type === 'note' ? 'Convert to Checklist' : 'Convert to Note';
+              bConv.addEventListener('click', () => {
+                if (card.type === 'note') {
+                  card.type = 'checklist';
+                  const lines = (card.content || '').split('\n').map((s) => s.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+                  card.items = lines.length ? lines.map((t) => ({ id: uid('it'), text: t, done: false, dueDate: '' })) : [{ id: uid('it'), text: 'First task', done: false, dueDate: '' }];
+                } else {
+                  card.type = 'note';
+                  card.content = (card.items || []).map((i) => `- ${i.text}`).join('\n');
+                }
+                openPopover = null; saveState(); renderBoard();
+              });
+              pop.appendChild(bConv);
+            }
+
             if (card.type === 'checklist') {
               const l = document.createElement('label');
               l.className = 'flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer';
@@ -1981,10 +1784,11 @@
               cb.addEventListener('change', () => { card.enableDueDates = cb.checked; saveState(); renderBoard(); });
               l.appendChild(cb); pop.appendChild(l);
             }
-            if (card.type === 'player' || card.type === 'webcard') {
+
+            if (card.type === 'player') {
               const l = document.createElement('label');
               l.className = 'flex items-center justify-between px-1.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer';
-              l.innerHTML = '<span>Hide Controls Bar</span>';
+              l.innerHTML = '<span>Hide URL Bar</span>';
               const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!card.hideControls;
               cb.addEventListener('change', () => { card.hideControls = cb.checked; saveState(); renderBoard(); });
               l.appendChild(cb); pop.appendChild(l);
@@ -2031,7 +1835,7 @@
           /* Body */
           if (!card.minimized) {
             const body = document.createElement('div');
-            body.className = (card.type === 'player' || card.type === 'webcard') && card.hideControls
+            body.className = card.type === 'player' && card.hideControls
               ? 'p-1.5 flex-1 flex flex-col min-h-0'
               : 'p-3 flex-1 flex flex-col min-h-0 overflow-hidden';
 
@@ -2127,62 +1931,6 @@
               const fWrap = document.createElement('div');
               fWrap.className = 'flex-1 rounded-xl overflow-hidden bg-black relative min-h-[140px]';
               fWrap.innerHTML = `<div class="iframe-shield"></div><iframe src="https://www.youtube.com/embed/${esc(vid)}?rel=0&modestbranding=1" class="w-full h-full border-0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
-              body.appendChild(fWrap);
-
-            } else if (card.type === 'webcard') {
-              const target = card.url || AH_PRESETS[0].url;
-              const zoom = card.zoom || 1;
-              if (!card.hideControls) {
-                const form = document.createElement('form');
-                form.className = 'flex items-center gap-1 mb-1.5 shrink-0';
-                const uIn = document.createElement('input');
-                uIn.type = 'url'; uIn.value = target;
-                uIn.className = 'flex-1 min-w-0 px-2 py-1 text-xs rounded-lg bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 select-text';
-                const bLoad = document.createElement('button');
-                bLoad.className = 'px-2 py-1 text-xs font-semibold rounded-lg bg-amber-600 text-white cursor-pointer shrink-0';
-                bLoad.textContent = 'Load';
-                const bRel = document.createElement('button');
-                bRel.type = 'button'; bRel.textContent = '↻';
-                bRel.className = 'px-1.5 py-1 text-xs rounded-lg bg-black/5 dark:bg-white/10 cursor-pointer shrink-0';
-                const zSel = document.createElement('select');
-                zSel.className = 'px-1 py-1 text-[10px] font-semibold rounded-lg bg-black/5 dark:bg-white/10 cursor-pointer shrink-0';
-                [0.75, 0.85, 1].forEach((z) => {
-                  const o = document.createElement('option'); o.value = z; o.textContent = `${Math.round(z * 100)}%`; o.className = 'dark:bg-slate-900';
-                  if (zoom === z) o.selected = true;
-                  zSel.appendChild(o);
-                });
-                zSel.addEventListener('change', () => { card.zoom = Number(zSel.value); saveState(); renderBoard(); });
-                const ext = document.createElement('a');
-                ext.href = target; ext.target = '_blank'; ext.rel = 'noopener noreferrer';
-                ext.className = 'px-1.5 py-1 text-[10px] font-semibold rounded-lg bg-black/5 dark:bg-white/10 shrink-0';
-                ext.textContent = 'Open ↗';
-                form.append(uIn, bLoad, bRel, zSel, ext);
-                form.addEventListener('submit', (e) => {
-                  e.preventDefault();
-                  const v = uIn.value.trim();
-                  if (!v) return;
-                  card.url = /^https?:\/\//i.test(v) ? v : `https://${v}`;
-                  saveState(); renderBoard();
-                });
-                bRel.addEventListener('click', () => { const fr = body.querySelector('iframe'); if (fr) fr.src = card.url || target; });
-                body.appendChild(form);
-
-                const pRow = document.createElement('div');
-                pRow.className = 'flex flex-wrap gap-1 mb-2 shrink-0';
-                AH_PRESETS.forEach((p) => {
-                  const b = document.createElement('button');
-                  b.type = 'button';
-                  b.className = `px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${target === p.url ? 'bg-amber-600 text-white' : 'bg-amber-500/15 text-amber-600 dark:text-amber-300 hover:bg-amber-500/25'}`;
-                  b.textContent = p.label;
-                  b.addEventListener('click', () => { card.title = `WoW: Forever AH — ${p.label}`; card.url = p.url; saveState(); renderBoard(); });
-                  pRow.appendChild(b);
-                });
-                body.appendChild(pRow);
-              }
-              const fWrap = document.createElement('div');
-              fWrap.className = 'flex-1 rounded-xl overflow-hidden bg-white dark:bg-slate-950 border border-black/10 dark:border-white/10 relative min-h-[180px]';
-              const inv = `${(100 / zoom).toFixed(2)}%`;
-              fWrap.innerHTML = `<div class="iframe-shield"></div><iframe src="${esc(target)}" referrerpolicy="no-referrer-when-downgrade" style="width:${inv};height:${inv};transform:scale(${zoom});transform-origin:0 0;border:0;"></iframe>`;
               body.appendChild(fWrap);
             }
 
@@ -2329,21 +2077,20 @@
         state.maxZ += 1;
         const n = state.cards.filter((c) => c.workspaceId === state.activeWorkspaceId).length;
         const off = (n % 6) * 26;
-        const isP = type === 'player', isW = type === 'webcard';
+        const isP = type === 'player';
         state.cards.push({
           id: uid('c'),
           workspaceId: state.activeWorkspaceId,
           type: tpl ? tpl.type : type,
-          title: ov.title || (tpl ? tpl.name : (isW ? 'WoW: Forever AH — AHledger' : isP ? 'Lofi HipHop Live' : type === 'note' ? 'New Note' : 'New Checklist')),
-          color: ov.color || (tpl ? tpl.color : (isW ? 'amber' : isP ? 'rose' : 'slate')),
+          title: ov.title || (tpl ? tpl.name : (isP ? 'Lofi HipHop Live' : type === 'note' ? 'New Note' : 'New Checklist')),
+          color: ov.color || (tpl ? tpl.color : (isP ? 'rose' : 'slate')),
           locked: false, minimized: false, enableDueDates: false, hideControls: false,
-          zoom: isW ? 0.85 : 1,
-          url: isW ? AH_PRESETS[0].url : isP ? YT_PRESETS[0].url : '',
+          url: isP ? YT_PRESETS[0].url : '',
           videoId: isP ? YT_PRESETS[0].id : '',
           x: ov.x !== undefined ? Math.max(12, ov.x) : 28 + off,
           y: ov.y !== undefined ? Math.max(12, ov.y) : 28 + off,
-          w: isW ? 560 : isP ? 390 : 330,
-          h: isW ? 420 : isP ? 300 : 240,
+          w: isP ? 390 : 330,
+          h: isP ? 300 : 240,
           z: state.maxZ,
           content: ov.content !== undefined ? ov.content : (tpl?.type === 'note' ? (tpl.content || '') : ''),
           items: tpl?.type === 'checklist' ? (tpl.items || []).map((t) => ({ id: uid('it'), text: t, done: false, dueDate: '' })) : (type === 'checklist' ? [{ id: uid('it'), text: 'First task', done: false, dueDate: '' }] : []),
@@ -2474,7 +2221,6 @@
             { icon: '📝', label: '+ Note Here', action: () => addCard('note', null, { x: cx, y: cy }) },
             { icon: '☑️', label: '+ Checklist Here', action: () => addCard('checklist', null, { x: cx, y: cy }) },
             { icon: '▶', label: '+ YouTube Player Here', action: () => addCard('player', null, { x: cx, y: cy }) },
-            { icon: '🌐', label: '+ WebCard (WoW: Forever AH)', action: () => addCard('webcard', null, { x: cx, y: cy }) },
             { divider: true },
             { icon: '⊞', label: 'Align to Grid', action: alignToGrid },
             { icon: '🖥️', label: 'Toggle Fullscreen', action: toggleFullscreen },
@@ -2535,7 +2281,7 @@
         });
         document.querySelectorAll('.stab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `stab-${activeSettingsTab}`));
 
-        /* Display Tab */
+        /* Tab 1: Display & Theme */
         $('btnSetLight').className = `px-3 py-1 rounded-lg font-semibold cursor-pointer ${state.theme === 'light' ? 'accent-bg text-white' : ''}`;
         $('btnSetDark').className = `px-3 py-1 rounded-lg font-semibold cursor-pointer ${state.theme === 'dark' ? 'accent-bg text-white' : ''}`;
         const ap = $('accentPicker'); ap.innerHTML = '';
@@ -2550,12 +2296,12 @@
           const on = b.dataset.pat === state.bgPattern;
           b.className = `pat-btn py-1.5 text-xs font-semibold rounded-xl border cursor-pointer ${on ? 'accent-bg text-white border-transparent' : 'border-slate-200 dark:border-slate-700'}`;
         });
-        $('setShowNews').checked = state.showNewsTicker;
-        $('setShowCustom').checked = state.showCustomTicker;
         $('setShowClock').checked = state.showClock;
         $('setClock24').checked = state.clock24h;
+        $('setShowNews').checked = state.showNewsTicker;
+        $('setShowCustom').checked = state.showCustomTicker;
 
-        /* Widgets & Placement Matrix */
+        /* Tab 2: Widgets & Placement Matrix */
         const wm = $('widgetMatrix'); wm.innerHTML = '';
         WIDGETS.forEach((w) => {
           const p = state.widgetPlacement[w.key];
@@ -2592,9 +2338,21 @@
           row.append(sbC, bdC, tbC);
           wm.appendChild(row);
         });
-        /* GitHub & AH Tab */
-        $('setAhUrl').value = state.wowAhOpts?.dataUrl || './data/ah-data.json';
+
+        /* Tab 3: Templates */
+        const tl = $('tplList'); tl.innerHTML = '';
+        state.templates.forEach((t) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50';
+          row.innerHTML = `<span><strong>${esc(t.name)}</strong> (${t.type})</span>`;
+          const del = document.createElement('button'); del.textContent = 'Delete'; del.className = 'text-rose-500 hover:underline cursor-pointer';
+          del.addEventListener('click', () => { state.templates = state.templates.filter((x) => x.id !== t.id); saveState(); renderSettingsModal(); renderTemplateDropdown(); });
+          row.appendChild(del); tl.appendChild(row);
+        });
+
+        /* Tab 4: GitHub & Backup */
         $('setGhToken').value = state.githubToken || '';
+        $('setBackupReminder').checked = state.backupReminderEnabled !== false;
         const grl = $('setGhRepoList'); grl.innerHTML = '';
         state.githubRepos.forEach((r) => {
           const row = document.createElement('div');
@@ -2607,17 +2365,6 @@
             saveState(); renderSettingsModal(); loadGitHubData();
           });
           row.appendChild(del); grl.appendChild(row);
-        });
-
-        /* Templates Tab */
-        const tl = $('tplList'); tl.innerHTML = '';
-        state.templates.forEach((t) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/50';
-          row.innerHTML = `<span><strong>${esc(t.name)}</strong> (${t.type})</span>`;
-          const del = document.createElement('button'); del.textContent = 'Delete'; del.className = 'text-rose-500 hover:underline cursor-pointer';
-          del.addEventListener('click', () => { state.templates = state.templates.filter((x) => x.id !== t.id); saveState(); renderSettingsModal(); renderTemplateDropdown(); });
-          row.appendChild(del); tl.appendChild(row);
         });
       }
 
@@ -2702,7 +2449,6 @@
       function bindEvents() {
         $('btnAddNote').addEventListener('click', () => addCard('note'));
         $('btnAddPlayer').addEventListener('click', () => addCard('player'));
-        $('btnAddWebCard').addEventListener('click', () => addCard('webcard'));
         $('btnAddChecklist').addEventListener('click', () => addCard('checklist'));
         $('btnAlignGrid').addEventListener('click', alignToGrid);
         $('btnExport').addEventListener('click', exportJson);
@@ -2714,7 +2460,7 @@
         $('weatherPill').addEventListener('click', () => { fetchWeather(); showToast('Refreshing weather...'); });
 
         $('btnTemplateMenu').addEventListener('click', (e) => { e.stopPropagation(); renderTemplateDropdown(); $('templateDropdown').classList.toggle('hidden'); });
-        $('btnOpenSettings').addEventListener('click', () => { renderSettingsModal(); openModal('settingsModal'); });
+        $('btn-settings').addEventListener('click', () => { renderSettingsModal(); openModal('settingsModal'); });
         $('btnOpenArchive').addEventListener('click', () => { renderArchiveModal(); openModal('archiveModal'); });
         $('btnNewsFeeds').addEventListener('click', () => { renderTickerModal('news'); openModal('tickerModal'); });
         $('btnCustomTickerAdd').addEventListener('click', () => { renderTickerModal('custom'); openModal('tickerModal'); });
@@ -2743,7 +2489,7 @@
           else if (m === 'youtube') window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener');
         });
 
-        /* Modal Close & Tabs */
+        /* Modal Close & Ticker Controls */
         document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
         $('tabNewsBtn').addEventListener('click', () => renderTickerModal('news'));
         $('tabCustomBtn').addEventListener('click', () => renderTickerModal('custom'));
@@ -2768,14 +2514,11 @@
         $('btnSetLight').addEventListener('click', () => { state.theme = 'light'; saveState(); applyAppearance(); renderSettingsModal(); });
         $('btnSetDark').addEventListener('click', () => { state.theme = 'dark'; saveState(); applyAppearance(); renderSettingsModal(); });
         document.querySelectorAll('.pat-btn').forEach((b) => b.addEventListener('click', () => { state.bgPattern = b.dataset.pat; saveState(); applyAppearance(); renderSettingsModal(); }));
-        $('setShowNews').addEventListener('change', (e) => { state.showNewsTicker = e.target.checked; saveState(); applyAppearance(); });
-        $('setShowCustom').addEventListener('change', (e) => { state.showCustomTicker = e.target.checked; saveState(); applyAppearance(); });
         $('setShowClock').addEventListener('change', (e) => { state.showClock = e.target.checked; saveState(); applyAppearance(); updateClock(); });
         $('setClock24').addEventListener('change', (e) => { state.clock24h = e.target.checked; saveState(); updateClock(); });
-        $('setAhUrl').addEventListener('change', (e) => {
-          state.wowAhOpts.dataUrl = e.target.value.trim() || './data/ah-data.json';
-          saveState(); loadWowAhData(true);
-        });
+        $('setShowNews').addEventListener('change', (e) => { state.showNewsTicker = e.target.checked; saveState(); applyAppearance(); });
+        $('setShowCustom').addEventListener('change', (e) => { state.showCustomTicker = e.target.checked; saveState(); applyAppearance(); });
+        $('setBackupReminder').addEventListener('change', (e) => { state.backupReminderEnabled = e.target.checked; saveState(); checkBackupBanner(); });
         $('setGhToken').addEventListener('input', (e) => { state.githubToken = e.target.value.trim(); saveState(); });
         $('setGhAddForm').addEventListener('submit', (e) => {
           e.preventDefault();
@@ -2824,7 +2567,6 @@
           const k = e.key.toLowerCase();
           if (k === 'n') { e.preventDefault(); addCard('note'); }
           else if (k === 'p') { e.preventDefault(); addCard('player'); }
-          else if (k === 'w') { e.preventDefault(); addCard('webcard'); }
           else if (k === 'c') { e.preventDefault(); addCard('checklist'); }
           else if (k === '/') { e.preventDefault(); $('searchInput').focus(); }
           else if (/^[1-9]$/.test(k)) {
