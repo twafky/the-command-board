@@ -1,0 +1,48 @@
+  - name: Fetch US Normal Alliance AH snapshot
+    env:
+      # Optional: Add AH_API_URL in Repo Settings -> Secrets & Variables -> Actions
+      # if you want to point to a custom endpoint or AHledger API route.
+      AH_API_URL: ${{ vars.AH_API_URL }}
+    run: |
+      mkdir -p data
+      node -e '
+        const fs = require("fs");
+        const url = process.env.AH_API_URL || "https://api.ahledger.com/v1/market/us-normal-alliance";
+
+        async function run() {
+          try {
+            const res = await fetch(url, { headers: { "User-Agent": "CommandBoard-AH-Sync/1.0" } });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const raw = await res.json();
+            const list = Array.isArray(raw.items) ? raw.items : (Array.isArray(raw) ? raw : []);
+            if (!list.length) throw new Error("Empty items payload");
+
+            const payload = {
+              realm: "US · Normal · Alliance",
+              updatedAt: new Date().toISOString(),
+              items: list.map((it) => ({
+                id: Number(it.id || it.item_id || 0),
+                name: String(it.name || `Item #${it.id}`),
+                minBuyout: Number(it.minBuyout ?? it.min_buyout ?? it.price ?? 0),
+                median: Number(it.median ?? it.avg ?? it.minBuyout ?? 0),
+                qty: Number(it.qty ?? it.quantity ?? 0),
+              })).filter((it) => it.id > 0)
+            };
+
+            fs.writeFileSync("data/ah-data.json", JSON.stringify(payload, null, 2));
+            console.log(`Saved ${payload.items.length} items to data/ah-data.json`);
+          } catch (err) {
+            console.error("Fetch failed:", err.message);
+            process.exit(1);
+          }
+        }
+        run();
+      '
+
+  - name: Commit updated AH data
+    run: |
+      git config user.name "github-actions[bot]"
+      git config user.email "github-actions[bot]@users.noreply.github.com"
+      git add data/ah-data.json
+      git diff --staged --quiet || git commit -m "chore: update WoW Forever AH data"
+      git push
